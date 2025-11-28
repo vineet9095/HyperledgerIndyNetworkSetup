@@ -1,0 +1,22 @@
+version: "3.9"
+
+services:
+  issuer-agent:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: issuer-agent
+    ports:
+      - "8030:8030"   # inbound
+      - "8031:8031"   # admin
+    volumes:
+      - ../../indy/genesis:/home/indy/genesis
+    entrypoint: ["/bin/sh", "/home/indy/start.sh"]
+
+    networks:
+      - indy_indy7_indy_net
+
+networks:
+  indy_indy7_indy_net:
+    external: true

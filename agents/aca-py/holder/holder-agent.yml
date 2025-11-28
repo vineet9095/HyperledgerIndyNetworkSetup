@@ -1,0 +1,22 @@
+version: "3.9"
+
+services:
+  holder-agent:
+    platform: linux/amd64
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: holder-agent
+    ports:
+      - "8040:8040"   # inbound
+      - "8041:8041"   # admin
+    volumes:
+      - ../../indy/genesis:/home/indy/genesis
+    entrypoint: ["/bin/sh", "/home/indy/start.sh"]
+
+    networks:
+      - indy_indy7_indy_net
+
+networks:
+  indy_indy7_indy_net:
+    external: true

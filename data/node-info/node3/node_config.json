@@ -1,0 +1,9 @@
+{
+    "node_name": "node3",
+    "node_ip": "172.50.0.13",
+    "node_port": 9703,
+    "client_ip": "172.50.0.13", 
+    "client_port": 9803,
+    "network_name": "indy7",
+    "keys_directory": "/Users/ishan/TruSSINet/data/nodes/node3/keys"
+}

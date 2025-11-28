@@ -1,0 +1,1 @@
+{"keys_dir": "/var/lib/indy/keys/indy7/keys", "genesis_dir": "/var/lib/indy/genesis/indy7/indy7", "view": 0, "portC": 9806, "plugins_dir": "/var/lib/indy/plugins", "rank": 5, "name": "node6", "ledger_dir": "/var/lib/indy/ledger/indy7/data/node6", "creationDate": 1764131163.4500337, "address": "172.50.0.16", "portN": 9706, "node_info_dir": "/var/lib/indy/node-info/indy7"}
