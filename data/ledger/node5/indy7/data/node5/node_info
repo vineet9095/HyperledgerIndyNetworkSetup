@@ -1,1 +1,0 @@
-{"keys_dir": "/var/lib/indy/keys/indy7/keys", "view": 0, "creationDate": 1764131163.5235312, "name": "node5", "node_info_dir": "/var/lib/indy/node-info/indy7", "address": "172.50.0.15", "genesis_dir": "/var/lib/indy/genesis/indy7/indy7", "portN": 9705, "portC": 9805, "ledger_dir": "/var/lib/indy/ledger/indy7/data/node5", "plugins_dir": "/var/lib/indy/plugins", "rank": 4}

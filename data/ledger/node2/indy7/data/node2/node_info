@@ -1,1 +1,0 @@
-{"creationDate": 1764131164.0373623, "ledger_dir": "/var/lib/indy/ledger/indy7/data/node2", "name": "node2", "plugins_dir": "/var/lib/indy/plugins", "address": "172.50.0.12", "view": 0, "portN": 9702, "genesis_dir": "/var/lib/indy/genesis/indy7/indy7", "portC": 9802, "rank": 1, "keys_dir": "/var/lib/indy/keys/indy7/keys", "node_info_dir": "/var/lib/indy/node-info/indy7"}

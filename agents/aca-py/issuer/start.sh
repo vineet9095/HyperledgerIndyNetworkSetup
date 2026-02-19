@@ -11,7 +11,8 @@ aca-py start \
   --wallet-name issuer_wallet \
   --wallet-key insecurekey \
   --auto-provision \
- --endpoint http://issuer-agent:8030 \
+  --endpoint http://issuer-agent:8030 \
+  --tails-server-base-url http://tails-server:6543 \
   --log-level INFO \
   --auto-accept-invites \
   --auto-accept-requests \

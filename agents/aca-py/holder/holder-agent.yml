@@ -15,8 +15,8 @@ services:
     entrypoint: ["/bin/sh", "/home/indy/start.sh"]
 
     networks:
-      - indy_indy7_indy_net
+      - trussinet_indy_net
 
 networks:
-  indy_indy7_indy_net:
+  trussinet_indy_net:
     external: true

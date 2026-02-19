@@ -1,1 +1,0 @@
-{"portC": 9801, "keys_dir": "/var/lib/indy/keys/indy7/keys", "node_info_dir": "/var/lib/indy/node-info/indy7", "plugins_dir": "/var/lib/indy/plugins", "portN": 9701, "address": "172.50.0.11", "name": "node1", "creationDate": 1764131181.8571436, "view": 0, "ledger_dir": "/var/lib/indy/ledger/indy7/data/node1", "rank": 0, "genesis_dir": "/var/lib/indy/genesis/indy7/indy7"}

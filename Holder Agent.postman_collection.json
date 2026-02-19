@@ -1,0 +1,811 @@
+{
+	"info": {
+		"_postman_id": "5f9d9b0f-cc0c-43be-82dc-e902892d24df",
+		"name": "Holder Agent",
+		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
+		"_exporter_id": "33939845"
+	},
+	"item": [
+		{
+			"name": "Accept Invitation Of Issuer",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n        \"@type\": \"https://didcomm.org/connections/1.0/invitation\",\n        \"@id\": \"4b37b37f-696d-4c22-a4f4-c2aef22998b6\",\n        \"label\": \"Aries Cloud Agent\",\n        \"recipientKeys\": [\n            \"AYuvjR5stUpqtz3S9ZkMigCdtR5YkvWEKzPDif5pssYk\"\n        ],\n        \"serviceEndpoint\": \"http://issuer-agent:8030\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://localhost:8041/connections/receive-invitation",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8041",
+					"path": [
+						"connections",
+						"receive-invitation"
+					],
+					"query": [
+						{
+							"key": "content-type",
+							"value": null,
+							"disabled": true
+						}
+					]
+				}
+			},
+			"response": [
+				{
+					"name": "Receive Invitation (Holder)",
+					"originalRequest": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n        \"@type\": \"https://didcomm.org/connections/1.0/invitation\",\n        \"@id\": \"ed89d922-faf2-4b65-b864-2332a4cfb87f\",\n        \"label\": \"Aries Cloud Agent\",\n        \"recipientKeys\": [\n            \"CBRH5DkP5iBfd4NLBWRrSKqdsuC7UmMrcm3Q4JriVs6t\"\n        ],\n        \"serviceEndpoint\": \"http://issuer-agent:8030\"\n    }",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "http://localhost:8041/connections/receive-invitation",
+							"protocol": "http",
+							"host": [
+								"localhost"
+							],
+							"port": "8041",
+							"path": [
+								"connections",
+								"receive-invitation"
+							],
+							"query": [
+								{
+									"key": "content-type",
+									"value": null,
+									"disabled": true
+								}
+							]
+						}
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "Text",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "563"
+						},
+						{
+							"key": "Date",
+							"value": "Thu, 27 Nov 2025 13:07:16 GMT"
+						},
+						{
+							"key": "Server",
+							"value": "Python/3.9 aiohttp/3.9.5"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"state\": \"request\",\n    \"created_at\": \"2025-11-27T13:07:16.638998Z\",\n    \"updated_at\": \"2025-11-27T13:07:16.730364Z\",\n    \"connection_id\": \"5d5e4a1a-51eb-486f-8dc8-bc61a9ce42ac\",\n    \"my_did\": \"AquCMvnjk1KRKKQdq1etH9\",\n    \"their_label\": \"Aries Cloud Agent\",\n    \"their_role\": \"inviter\",\n    \"connection_protocol\": \"connections/1.0\",\n    \"rfc23_state\": \"request-sent\",\n    \"invitation_key\": \"CBRH5DkP5iBfd4NLBWRrSKqdsuC7UmMrcm3Q4JriVs6t\",\n    \"invitation_msg_id\": \"ed89d922-faf2-4b65-b864-2332a4cfb87f\",\n    \"request_id\": \"792b73af-cb3b-4d2d-8bfa-da512124398e\",\n    \"accept\": \"auto\",\n    \"invitation_mode\": \"once\"\n}"
+				}
+			]
+		},
+		{
+			"name": "Get All Connections Of Holder",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ3YWxsZXRfaWQiOiJjNmIyOTNiNC1hOTVhLTQ1OWYtYjYxYS1jMGI2MTgxNTg3Y2YiLCJpYXQiOjE3NjQ4Mzg4MTZ9.VIAHGKOKqCXtcChuzkNv32eja7E3PTLTL-Ed6Il3zHQ",
+						"type": "text"
+					}
+				],
+				"url": "http://localhost:8041/connections"
+			},
+			"response": [
+				{
+					"name": "Get Connections Holder",
+					"originalRequest": {
+						"method": "GET",
+						"header": [],
+						"url": "http://localhost:8041/connections"
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "Text",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "612"
+						},
+						{
+							"key": "Date",
+							"value": "Thu, 27 Nov 2025 13:08:45 GMT"
+						},
+						{
+							"key": "Server",
+							"value": "Python/3.9 aiohttp/3.9.5"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"results\": [\n        {\n            \"state\": \"active\",\n            \"created_at\": \"2025-11-27T13:07:16.638998Z\",\n            \"updated_at\": \"2025-11-27T13:08:34.064797Z\",\n            \"connection_id\": \"5d5e4a1a-51eb-486f-8dc8-bc61a9ce42ac\",\n            \"my_did\": \"AquCMvnjk1KRKKQdq1etH9\",\n            \"their_did\": \"bFF63fMpnLhDeuLBXmVQt\",\n            \"their_label\": \"Aries Cloud Agent\",\n            \"their_role\": \"inviter\",\n            \"connection_protocol\": \"connections/1.0\",\n            \"rfc23_state\": \"completed\",\n            \"invitation_key\": \"CBRH5DkP5iBfd4NLBWRrSKqdsuC7UmMrcm3Q4JriVs6t\",\n            \"invitation_msg_id\": \"ed89d922-faf2-4b65-b864-2332a4cfb87f\",\n            \"request_id\": \"792b73af-cb3b-4d2d-8bfa-da512124398e\",\n            \"accept\": \"auto\",\n            \"invitation_mode\": \"once\"\n        }\n    ]\n}"
+				},
+				{
+					"name": "Get All Connections Of Holder",
+					"originalRequest": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ3YWxsZXRfaWQiOiJmMTEzZjM0MS1jNmJiLTRhNmYtYjE2ZC0xMTkwNDFkNDlhOWQiLCJpYXQiOjE3NzAyMTE1MDF9.Xp68ECZ6vXLHJAi5_wLxKlPEuYVKH1B2Eecok1xCis8",
+								"type": "text"
+							}
+						],
+						"url": "{{uri}}8041/connections"
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "613"
+						},
+						{
+							"key": "Date",
+							"value": "Wed, 04 Feb 2026 13:27:51 GMT"
+						},
+						{
+							"key": "Server",
+							"value": "Python/3.9 aiohttp/3.9.5"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"results\": [\n        {\n            \"state\": \"active\",\n            \"created_at\": \"2026-02-04T13:25:50.751747Z\",\n            \"updated_at\": \"2026-02-04T13:25:52.363626Z\",\n            \"connection_id\": \"0b00c94f-9860-4662-8284-75562e6dc13a\",\n            \"my_did\": \"6VhEXWnk5ofKkd4FyCsFTz\",\n            \"their_did\": \"Mo3WdrzJSh5YMPq8PBbQQG\",\n            \"their_label\": \"Aries Cloud Agent\",\n            \"their_role\": \"inviter\",\n            \"connection_protocol\": \"connections/1.0\",\n            \"rfc23_state\": \"completed\",\n            \"invitation_key\": \"3msMper4gh1rQAMDAhBDjjGjgM7AGXUDqzfSNTXb8NBB\",\n            \"invitation_msg_id\": \"6f5cb2a6-d080-4a37-bc5b-b3cff6627851\",\n            \"request_id\": \"852a63b7-a53d-409b-baf4-16e78ec4941c\",\n            \"accept\": \"auto\",\n            \"invitation_mode\": \"once\"\n        }\n    ]\n}"
+				}
+			]
+		},
+		{
+			"name": "Get Your Issue Crendtial",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": "http://localhost:8041/credentials"
+			},
+			"response": [
+				{
+					"name": "Receive and accept credential offer",
+					"originalRequest": {
+						"method": "GET",
+						"header": [],
+						"url": "http://localhost:8041/credentials"
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": null,
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "404"
+						},
+						{
+							"key": "Date",
+							"value": "Sat, 29 Nov 2025 17:32:58 GMT"
+						},
+						{
+							"key": "Server",
+							"value": "Python/3.9 aiohttp/3.9.5"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"results\": [\n        {\n            \"referent\": \"df8aa915-f02a-4fda-9878-8fa6178d9d3c\",\n            \"schema_id\": \"FUPJo7JV4q97MLBBSMrivZ:2:student_schema:1.0.0\",\n            \"cred_def_id\": \"FUPJo7JV4q97MLBBSMrivZ:3:CL:11:default\",\n            \"rev_reg_id\": null,\n            \"cred_rev_id\": null,\n            \"attrs\": {\n                \"rollNum\": \"011EC191117\",\n                \"degree\": \"Bachelor Of Technology In Electronic and communication Engineering\",\n                \"gpa\": \"9.19\",\n                \"graduation_year\": \"2023\",\n                \"name\": \"Vineet\"\n            }\n        }\n    ]\n}"
+				}
+			]
+		},
+		{
+			"name": "Accpet Invitation Of Verifier",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ3YWxsZXRfaWQiOiJmMTEzZjM0MS1jNmJiLTRhNmYtYjE2ZC0xMTkwNDFkNDlhOWQiLCJpYXQiOjE3NzAyMTE1MDF9.Xp68ECZ6vXLHJAi5_wLxKlPEuYVKH1B2Eecok1xCis8",
+						"type": "text"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n        \"@type\": \"https://didcomm.org/connections/1.0/invitation\",\n        \"@id\": \"23f5669d-c091-44e1-af0a-132feee75e04\",\n        \"label\": \"Aries Cloud Agent\",\n        \"recipientKeys\": [\n            \"GVHNa5Lk3sYsf4KR7bfbok3MsJAVcJhYSSwS5JJSvMTu\"\n        ],\n        \"serviceEndpoint\": \"http://verifier-agent:8050\"\n}\n\n    // \"connection_id\": \"8d7281f0-92a5-42d8-8981-b81523aedeca\",\n    // \"invitation\": {\n    //     \"@type\": \"https://didcomm.org/connections/1.0/invitation\",\n    //     \"@id\": \"2c728768-55f4-463b-9894-f4367d04ece5\",\n    //     \"label\": \"Aries Cloud Agent\",\n    //     \"recipientKeys\": [\n    //         \"FPNQghnHzQigcw6Nt7gBBcZkuytdNPNJwzeRZZUARFde\"\n    //     ],\n    //     \"serviceEndpoint\": \"http://verifier-agent:8050\"\n    // }",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "{{uri}}8041/connections/receive-invitation"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Connections State",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": "http://localhost:8041/connections"
+			},
+			"response": [
+				{
+					"name": "Get Connections Holder",
+					"originalRequest": {
+						"method": "GET",
+						"header": [],
+						"url": "http://localhost:8041/connections"
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "Text",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "612"
+						},
+						{
+							"key": "Date",
+							"value": "Thu, 27 Nov 2025 13:08:45 GMT"
+						},
+						{
+							"key": "Server",
+							"value": "Python/3.9 aiohttp/3.9.5"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"results\": [\n        {\n            \"state\": \"active\",\n            \"created_at\": \"2025-11-27T13:07:16.638998Z\",\n            \"updated_at\": \"2025-11-27T13:08:34.064797Z\",\n            \"connection_id\": \"5d5e4a1a-51eb-486f-8dc8-bc61a9ce42ac\",\n            \"my_did\": \"AquCMvnjk1KRKKQdq1etH9\",\n            \"their_did\": \"bFF63fMpnLhDeuLBXmVQt\",\n            \"their_label\": \"Aries Cloud Agent\",\n            \"their_role\": \"inviter\",\n            \"connection_protocol\": \"connections/1.0\",\n            \"rfc23_state\": \"completed\",\n            \"invitation_key\": \"CBRH5DkP5iBfd4NLBWRrSKqdsuC7UmMrcm3Q4JriVs6t\",\n            \"invitation_msg_id\": \"ed89d922-faf2-4b65-b864-2332a4cfb87f\",\n            \"request_id\": \"792b73af-cb3b-4d2d-8bfa-da512124398e\",\n            \"accept\": \"auto\",\n            \"invitation_mode\": \"once\"\n        }\n    ]\n}"
+				}
+			]
+		},
+		{
+			"name": "Check Received Requests",
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "http://localhost:8041/present-proof/records"
+			},
+			"response": [
+				{
+					"name": "Check Request",
+					"originalRequest": {
+						"method": "GET",
+						"header": [],
+						"url": "http://localhost:8041/connections/a1958a78-cbdb-44d5-8378-ee63d7237218"
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "Text",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "563"
+						},
+						{
+							"key": "Date",
+							"value": "Thu, 27 Nov 2025 11:48:07 GMT"
+						},
+						{
+							"key": "Server",
+							"value": "Python/3.9 aiohttp/3.9.5"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"state\": \"request\",\n    \"created_at\": \"2025-11-27T11:37:35.827767Z\",\n    \"updated_at\": \"2025-11-27T11:37:35.893242Z\",\n    \"connection_id\": \"a1958a78-cbdb-44d5-8378-ee63d7237218\",\n    \"my_did\": \"QSoqqQqYknXjfHjGQ4KhZ6\",\n    \"their_label\": \"Aries Cloud Agent\",\n    \"their_role\": \"inviter\",\n    \"connection_protocol\": \"connections/1.0\",\n    \"rfc23_state\": \"request-sent\",\n    \"invitation_key\": \"J55VNDpYhqskhj3FXnGh9pXUMhkihoxtG27tRByoSWG5\",\n    \"invitation_msg_id\": \"037c95a0-f26b-4f80-9123-cb2d0877eb72\",\n    \"request_id\": \"539d22f6-f24f-413c-a628-55a533d7a151\",\n    \"accept\": \"auto\",\n    \"invitation_mode\": \"once\"\n}"
+				},
+				{
+					"name": "Check Received Requests",
+					"originalRequest": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ3YWxsZXRfaWQiOiJmMTEzZjM0MS1jNmJiLTRhNmYtYjE2ZC0xMTkwNDFkNDlhOWQiLCJpYXQiOjE3NzAyMTE1MDF9.Xp68ECZ6vXLHJAi5_wLxKlPEuYVKH1B2Eecok1xCis8",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{uri}}8041/present-proof/records"
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "2452"
+						},
+						{
+							"key": "Date",
+							"value": "Thu, 05 Feb 2026 05:05:20 GMT"
+						},
+						{
+							"key": "Server",
+							"value": "Python/3.9 aiohttp/3.9.5"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"results\": [\n        {\n            \"state\": \"request_received\",\n            \"created_at\": \"2026-02-05T05:04:53.471618Z\",\n            \"updated_at\": \"2026-02-05T05:04:53.471618Z\",\n            \"trace\": false,\n            \"presentation_exchange_id\": \"48c84c22-f4f4-4cc3-989c-e595ad93d5f2\",\n            \"connection_id\": \"9fbd9ab4-8171-40b2-acef-d33d96d9bc3c\",\n            \"thread_id\": \"e924aa9e-b2ff-4b05-8cfc-16810a68e985\",\n            \"initiator\": \"external\",\n            \"role\": \"prover\",\n            \"presentation_request\": {\n                \"nonce\": \"608782850921269958360582\",\n                \"name\": \"Student Credential Verification\",\n                \"version\": \"1.0\",\n                \"requested_attributes\": {\n                    \"name_attr\": {\n                        \"name\": \"name\",\n                        \"restrictions\": [\n                            {\n                                \"schema_name\": \"student_schema\",\n                                \"schema_version\": \"1.0.0\"\n                            }\n                        ]\n                    },\n                    \"degree_attr\": {\n                        \"name\": \"degree\",\n                        \"restrictions\": [\n                            {\n                                \"schema_name\": \"student_schema\",\n                                \"schema_version\": \"1.0.0\"\n                            }\n                        ]\n                    },\n                    \"graduation_year_attr\": {\n                        \"name\": \"graduation_year\",\n                        \"restrictions\": [\n                            {\n                                \"schema_name\": \"student_schema\",\n                                \"schema_version\": \"1.0.0\"\n                            }\n                        ]\n                    },\n                    \"gpa_attr\": {\n                        \"name\": \"gpa\",\n                        \"restrictions\": [\n                            {\n                                \"schema_name\": \"student_schema\",\n                                \"schema_version\": \"1.0.0\"\n                            }\n                        ]\n                    },\n                    \"roll_number_attr\": {\n                        \"name\": \"rollNum\",\n                        \"restrictions\": [\n                            {\n                                \"schema_name\": \"student_schema\",\n                                \"schema_version\": \"1.0.0\"\n                            }\n                        ]\n                    }\n                },\n                \"requested_predicates\": {}\n            },\n            \"presentation_request_dict\": {\n                \"@type\": \"https://didcomm.org/present-proof/1.0/request-presentation\",\n                \"@id\": \"e924aa9e-b2ff-4b05-8cfc-16810a68e985\",\n                \"request_presentations~attach\": [\n                    {\n                        \"@id\": \"libindy-request-presentation-0\",\n                        \"mime-type\": \"application/json\",\n                        \"data\": {\n                            \"base64\": \"eyJuYW1lIjogIlN0dWRlbnQgQ3JlZGVudGlhbCBWZXJpZmljYXRpb24iLCAidmVyc2lvbiI6ICIxLjAiLCAicmVxdWVzdGVkX2F0dHJpYnV0ZXMiOiB7Im5hbWVfYXR0ciI6IHsibmFtZSI6ICJuYW1lIiwgInJlc3RyaWN0aW9ucyI6IFt7InNjaGVtYV9uYW1lIjogInN0dWRlbnRfc2NoZW1hIiwgInNjaGVtYV92ZXJzaW9uIjogIjEuMC4wIn1dfSwgImRlZ3JlZV9hdHRyIjogeyJuYW1lIjogImRlZ3JlZSIsICJyZXN0cmljdGlvbnMiOiBbeyJzY2hlbWFfbmFtZSI6ICJzdHVkZW50X3NjaGVtYSIsICJzY2hlbWFfdmVyc2lvbiI6ICIxLjAuMCJ9XX0sICJncmFkdWF0aW9uX3llYXJfYXR0ciI6IHsibmFtZSI6ICJncmFkdWF0aW9uX3llYXIiLCAicmVzdHJpY3Rpb25zIjogW3sic2NoZW1hX25hbWUiOiAic3R1ZGVudF9zY2hlbWEiLCAic2NoZW1hX3ZlcnNpb24iOiAiMS4wLjAifV19LCAiZ3BhX2F0dHIiOiB7Im5hbWUiOiAiZ3BhIiwgInJlc3RyaWN0aW9ucyI6IFt7InNjaGVtYV9uYW1lIjogInN0dWRlbnRfc2NoZW1hIiwgInNjaGVtYV92ZXJzaW9uIjogIjEuMC4wIn1dfSwgInJvbGxfbnVtYmVyX2F0dHIiOiB7Im5hbWUiOiAicm9sbE51bSIsICJyZXN0cmljdGlvbnMiOiBbeyJzY2hlbWFfbmFtZSI6ICJzdHVkZW50X3NjaGVtYSIsICJzY2hlbWFfdmVyc2lvbiI6ICIxLjAuMCJ9XX19LCAicmVxdWVzdGVkX3ByZWRpY2F0ZXMiOiB7fSwgIm5vbmNlIjogIjYwODc4Mjg1MDkyMTI2OTk1ODM2MDU4MiJ9\"\n                        }\n                    }\n                ]\n            },\n            \"auto_verify\": false,\n            \"auto_remove\": true\n        }\n    ]\n}"
+				}
+			]
+		},
+		{
+			"name": "Check Available Credentials",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": "http://localhost:8041/credentials"
+			},
+			"response": []
+		},
+		{
+			"name": "Manually Send Presentation",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"self_attested_attributes\": {},\n    \"requested_attributes\": {\n        \"name_attr\": {\n            \"cred_id\": \"27264b00-ed4f-4ff9-9a43-b18b22de08e6\",\n            \"revealed\": true\n        },\n        \"degree_attr\": {\n            \"cred_id\": \"27264b00-ed4f-4ff9-9a43-b18b22de08e6\",\n            \"revealed\": true\n        },\n        \"gpa_attr\": {\n            \"cred_id\": \"27264b00-ed4f-4ff9-9a43-b18b22de08e6\",\n            \"revealed\": true\n        },\n        \"roll_number_attr\": {\n            \"cred_id\": \"27264b00-ed4f-4ff9-9a43-b18b22de08e6\",\n            \"revealed\": true\n        }\n    },\n    \"requested_predicates\": {}\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "http://localhost:8041/present-proof/records/ac9c8341-8850-4f80-9163-1d04803720b4/send-presentation"
+			},
+			"response": [
+				{
+					"name": "Check Connection Status",
+					"originalRequest": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"self_attested_attributes\": {},\n    \"requested_attributes\": {\n        \"name_attr\": {\n            \"cred_id\": \"49a59ab8-e1bf-41f4-bda7-8faafd781248\",\n            \"revealed\": true\n        },\n        \"degree_attr\": {\n            \"cred_id\": \"49a59ab8-e1bf-41f4-bda7-8faafd781248\",\n            \"revealed\": true\n        },\n        \"gpa_attr\": {\n            \"cred_id\": \"49a59ab8-e1bf-41f4-bda7-8faafd781248\",\n            \"revealed\": true\n        },\n        \"roll_number_attr\": {\n            \"cred_id\": \"49a59ab8-e1bf-41f4-bda7-8faafd781248\",\n            \"revealed\": true\n        }\n    },\n    \"requested_predicates\": {}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "http://localhost:8041/present-proof/records/c48fc10d-8bd7-4488-9551-6129a3020d12/send-presentation"
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": null,
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "7649"
+						},
+						{
+							"key": "Date",
+							"value": "Sun, 30 Nov 2025 09:22:07 GMT"
+						},
+						{
+							"key": "Server",
+							"value": "Python/3.9 aiohttp/3.9.5"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"state\": \"presentation_sent\",\n    \"created_at\": \"2025-11-30T09:14:17.845726Z\",\n    \"updated_at\": \"2025-11-30T09:22:07.725298Z\",\n    \"trace\": false,\n    \"presentation_exchange_id\": \"c48fc10d-8bd7-4488-9551-6129a3020d12\",\n    \"connection_id\": \"08a83265-b53f-44ce-8828-7b9b29c366f9\",\n    \"thread_id\": \"2ade4325-7488-4844-9f4d-ca0a56a8d6c6\",\n    \"initiator\": \"external\",\n    \"role\": \"prover\",\n    \"presentation_request\": {\n        \"nonce\": \"622556667232657849283535\",\n        \"name\": \"Student Credential Verification\",\n        \"version\": \"1.0\",\n        \"requested_attributes\": {\n            \"name_attr\": {\n                \"name\": \"name\",\n                \"restrictions\": [\n                    {\n                        \"schema_name\": \"student_schema\",\n                        \"schema_version\": \"1.0.0\"\n                    }\n                ]\n            },\n            \"degree_attr\": {\n                \"name\": \"degree\",\n                \"restrictions\": [\n                    {\n                        \"schema_name\": \"student_schema\",\n                        \"schema_version\": \"1.0.0\"\n                    }\n                ]\n            },\n            \"gpa_attr\": {\n                \"name\": \"gpa\",\n                \"restrictions\": [\n                    {\n                        \"schema_name\": \"student_schema\",\n                        \"schema_version\": \"1.0.0\"\n                    }\n                ]\n            },\n            \"roll_number_attr\": {\n                \"name\": \"rollNum\",\n                \"restrictions\": [\n                    {\n                        \"schema_name\": \"student_schema\",\n                        \"schema_version\": \"1.0.0\"\n                    }\n                ]\n            }\n        },\n        \"requested_predicates\": {}\n    },\n    \"presentation_request_dict\": {\n        \"@type\": \"https://didcomm.org/present-proof/1.0/request-presentation\",\n        \"@id\": \"2ade4325-7488-4844-9f4d-ca0a56a8d6c6\",\n        \"request_presentations~attach\": [\n            {\n                \"@id\": \"libindy-request-presentation-0\",\n                \"mime-type\": \"application/json\",\n                \"data\": {\n                    \"base64\": \"eyJuYW1lIjogIlN0dWRlbnQgQ3JlZGVudGlhbCBWZXJpZmljYXRpb24iLCAidmVyc2lvbiI6ICIxLjAiLCAicmVxdWVzdGVkX2F0dHJpYnV0ZXMiOiB7Im5hbWVfYXR0ciI6IHsibmFtZSI6ICJuYW1lIiwgInJlc3RyaWN0aW9ucyI6IFt7InNjaGVtYV9uYW1lIjogInN0dWRlbnRfc2NoZW1hIiwgInNjaGVtYV92ZXJzaW9uIjogIjEuMC4wIn1dfSwgImRlZ3JlZV9hdHRyIjogeyJuYW1lIjogImRlZ3JlZSIsICJyZXN0cmljdGlvbnMiOiBbeyJzY2hlbWFfbmFtZSI6ICJzdHVkZW50X3NjaGVtYSIsICJzY2hlbWFfdmVyc2lvbiI6ICIxLjAuMCJ9XX0sICJncGFfYXR0ciI6IHsibmFtZSI6ICJncGEiLCAicmVzdHJpY3Rpb25zIjogW3sic2NoZW1hX25hbWUiOiAic3R1ZGVudF9zY2hlbWEiLCAic2NoZW1hX3ZlcnNpb24iOiAiMS4wLjAifV19LCAicm9sbF9udW1iZXJfYXR0ciI6IHsibmFtZSI6ICJyb2xsTnVtIiwgInJlc3RyaWN0aW9ucyI6IFt7InNjaGVtYV9uYW1lIjogInN0dWRlbnRfc2NoZW1hIiwgInNjaGVtYV92ZXJzaW9uIjogIjEuMC4wIn1dfX0sICJyZXF1ZXN0ZWRfcHJlZGljYXRlcyI6IHt9LCAibm9uY2UiOiAiNjIyNTU2NjY3MjMyNjU3ODQ5MjgzNTM1In0=\"\n                }\n            }\n        ]\n    },\n    \"presentation\": {\n        \"proof\": {\n            \"proofs\": [\n                {\n                    \"primary_proof\": {\n                        \"eq_proof\": {\n                            \"revealed_attrs\": {\n                                \"degree\": \"61497683248971325197987609511866345748683223860610212668537680390177994173691\",\n                                \"gpa\": \"81889116307471526634991078690219428467964333514135629883119670979906585216737\",\n                                \"name\": \"104685412943095697049190788361088162606391981060746226949025203736333614092699\",\n                                \"rollnum\": \"75493037404887257336487986861714456043488391427751424071277227234306028888787\"\n                            },\n                            \"a_prime\": \"32010407213658128960353629677623974324731110501946462698682684903192365260454503811811828959158827476129790374105728089748626736064533111506269811539890304226589213154160611414084095652127977247886184565833400985143065115064876004700079476047811181307059673392471188310664106380679986263296497291767419154188872466432504583771537857297520573550879698584241286916875209784569836549881615739727848571732020750191511047525589686693429308760056886078568636678072829107052294449345346546624733736348562394418547487290636799325486679828245085921575199723375047394906898391735429389831451836119772118240410738739326901030479\",\n                            \"e\": \"177254970945901821975467903438339662872691094499409325680681087915976172694305327043998784343991759473061668590507627437553590128686669121\",\n                            \"v\": \"956747964068475181225271865351055628744465092954560843386887039794193131981460151858264939725421783602116532204289924386053956224963688453398628931643584588965812147870705440593294575288423228944470419498320326892202483695504931805593016269449987149445429623058726041841551920801257594574224075905789965755731755735938847239360362691761670907181678276272816159377260162824380920137832550416029657411401046616342465824462548028015343610351606080348363659734758614052113168449842994670322229923153258878561401632151622734762049161380203578730617275171511897366596826352808121740382867346843855677004271893265162869498041666487714144900270146775671900765081895060856369539908321926395515269558081100531359994367421782821347640329468008260096992688797439979886489558217137857765126738496597442513811231400661969495539448594950525546549418276354737801095715185122300388301770751509096169529101867653030547158219692779448731980\",\n                            \"m\": {\n                                \"graduation_year\": \"14350654584940768587229821319046935127913445428329435565811659883590901446231277740929606948271255967107686158238258134108544908410440863205870573651095955927601614525515563643647\",\n                                \"master_secret\": \"6246640239760789990493283485999492981227210277407442985397736961973093259548569331729747967970248610640159799814029724176522343790919991750945261561631839521728855239772159904967\"\n                            },\n                            \"m2\": \"653546361924680015459324559228241825101005916476599560397951867306429452290689308792060516840057842216446433079703855486264219758844270353672904023514925951461686670844820167203357330612486361884666909573021630277582514648898980448081757906335591534687724161756236119156058389767950468782906457569112524302632426737627142758306409435908914900862431784690124818769222780439696685033466767478635005818736734757578187885516936726888673970708518981863487775233419865324840060530011484103542903247542867906394283711226365234258484184042133289241524474506792492167769627563255173696593280817328023227106494550735729814571422831154230186597286942649810751616070295178432425700299629371991680672612487981565000699008339011268729528266654770\"\n                        },\n                        \"ge_proofs\": []\n                    }\n                }\n            ],\n            \"aggregated_proof\": {\n                \"c_hash\": \"40342172843711530192207671639987518851457438024013491390390952610782718810148\",\n                \"c_list\": [\n                    [\n                        253,\n                        146,\n                        62,\n                        178,\n                        255,\n                        5,\n                        249,\n                        161,\n                        217,\n                        102,\n                        9,\n                        137,\n                        205,\n                        52,\n                        199,\n                        83,\n                        178,\n                        102,\n                        64,\n                        150,\n                        117,\n                        137,\n                        240,\n                        167,\n                        38,\n                        219,\n                        184,\n                        210,\n                        225,\n                        55,\n                        243,\n                        200,\n                        159,\n                        83,\n                        146,\n                        75,\n                        195,\n                        202,\n                        8,\n                        245,\n                        5,\n                        31,\n                        217,\n                        140,\n                        141,\n                        123,\n                        183,\n                        237,\n                        11,\n                        28,\n                        199,\n                        128,\n                        177,\n                        197,\n                        192,\n                        8,\n                        8,\n                        210,\n                        183,\n                        131,\n                        4,\n                        120,\n                        125,\n                        111,\n                        86,\n                        211,\n                        145,\n                        69,\n                        37,\n                        46,\n                        86,\n                        74,\n                        51,\n                        141,\n                        250,\n                        226,\n                        99,\n                        166,\n                        135,\n                        26,\n                        88,\n                        73,\n                        83,\n                        24,\n                        233,\n                        189,\n                        53,\n                        159,\n                        53,\n                        178,\n                        194,\n                        196,\n                        46,\n                        77,\n                        130,\n                        134,\n                        82,\n                        242,\n                        121,\n                        173,\n                        47,\n                        88,\n                        30,\n                        143,\n                        9,\n                        44,\n                        176,\n                        182,\n                        173,\n                        65,\n                        133,\n                        93,\n                        77,\n                        4,\n                        93,\n                        169,\n                        52,\n                        139,\n                        171,\n                        60,\n                        123,\n                        136,\n                        105,\n                        57,\n                        128,\n                        74,\n                        116,\n                        128,\n                        199,\n                        9,\n                        26,\n                        3,\n                        165,\n                        151,\n                        75,\n                        130,\n                        190,\n                        134,\n                        12,\n                        205,\n                        175,\n                        75,\n                        254,\n                        103,\n                        85,\n                        157,\n                        117,\n                        28,\n                        215,\n                        150,\n                        24,\n                        118,\n                        6,\n                        142,\n                        243,\n                        45,\n                        217,\n                        146,\n                        115,\n                        238,\n                        1,\n                        88,\n                        148,\n                        20,\n                        46,\n                        2,\n                        219,\n                        129,\n                        239,\n                        22,\n                        157,\n                        136,\n                        105,\n                        43,\n                        199,\n                        47,\n                        237,\n                        221,\n                        187,\n                        143,\n                        214,\n                        100,\n                        198,\n                        78,\n                        55,\n                        54,\n                        238,\n                        169,\n                        53,\n                        224,\n                        155,\n                        168,\n                        75,\n                        35,\n                        90,\n                        225,\n                        250,\n                        20,\n                        218,\n                        176,\n                        111,\n                        158,\n                        129,\n                        10,\n                        129,\n                        51,\n                        246,\n                        27,\n                        98,\n                        147,\n                        69,\n                        127,\n                        40,\n                        9,\n                        37,\n                        203,\n                        3,\n                        11,\n                        140,\n                        29,\n                        184,\n                        33,\n                        15,\n                        58,\n                        42,\n                        198,\n                        30,\n                        214,\n                        195,\n                        188,\n                        117,\n                        210,\n                        15,\n                        167,\n                        84,\n                        124,\n                        62,\n                        103,\n                        47,\n                        67,\n                        64,\n                        230,\n                        0,\n                        173,\n                        72,\n                        62,\n                        86,\n                        199,\n                        143,\n                        214,\n                        181,\n                        43,\n                        91,\n                        180,\n                        14,\n                        79\n                    ]\n                ]\n            }\n        },\n        \"requested_proof\": {\n            \"revealed_attrs\": {\n                \"gpa_attr\": {\n                    \"raw\": \"9.19\",\n                    \"encoded\": \"81889116307471526634991078690219428467964333514135629883119670979906585216737\",\n                    \"sub_proof_index\": 0\n                },\n                \"name_attr\": {\n                    \"raw\": \"Vineet\",\n                    \"encoded\": \"104685412943095697049190788361088162606391981060746226949025203736333614092699\",\n                    \"sub_proof_index\": 0\n                },\n                \"degree_attr\": {\n                    \"raw\": \"Bachelor Of Technology In Electronic and communication Engineering\",\n                    \"encoded\": \"61497683248971325197987609511866345748683223860610212668537680390177994173691\",\n                    \"sub_proof_index\": 0\n                },\n                \"roll_number_attr\": {\n                    \"raw\": \"011EC191117\",\n                    \"encoded\": \"75493037404887257336487986861714456043488391427751424071277227234306028888787\",\n                    \"sub_proof_index\": 0\n                }\n            },\n            \"self_attested_attrs\": {},\n            \"unrevealed_attrs\": {},\n            \"predicates\": {}\n        },\n        \"identifiers\": [\n            {\n                \"schema_id\": \"VFAZPtv7A3dYWcqBCnTD4z:2:student_schema:1.0.0\",\n                \"cred_def_id\": \"VFAZPtv7A3dYWcqBCnTD4z:3:CL:11:default\"\n            }\n        ]\n    },\n    \"auto_verify\": false,\n    \"auto_remove\": true\n}"
+				},
+				{
+					"name": "Manually Send Presentation",
+					"originalRequest": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ3YWxsZXRfaWQiOiJmMTEzZjM0MS1jNmJiLTRhNmYtYjE2ZC0xMTkwNDFkNDlhOWQiLCJpYXQiOjE3NzAyMTE1MDF9.Xp68ECZ6vXLHJAi5_wLxKlPEuYVKH1B2Eecok1xCis8",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"self_attested_attributes\": {},\n    \"requested_attributes\": {\n        \"name_attr\": {\n            \"cred_id\": \"386e1f7f-37a1-42da-9f50-4e4ec8474eb1\",\n            \"revealed\": true\n        },\n        \"degree_attr\": {\n            \"cred_id\": \"386e1f7f-37a1-42da-9f50-4e4ec8474eb1\",\n            \"revealed\": true\n        },\n        \"gpa_attr\": {\n            \"cred_id\": \"386e1f7f-37a1-42da-9f50-4e4ec8474eb1\",\n            \"revealed\": true\n        },\n        \"roll_number_attr\": {\n            \"cred_id\": \"386e1f7f-37a1-42da-9f50-4e4ec8474eb1\",\n            \"revealed\": true\n        }\n    },\n    \"requested_predicates\": {}\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{uri}}8041/present-proof/records/48c84c22-f4f4-4cc3-989c-e595ad93d5f2/send-presentation"
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "8098"
+						},
+						{
+							"key": "Date",
+							"value": "Thu, 05 Feb 2026 05:06:16 GMT"
+						},
+						{
+							"key": "Server",
+							"value": "Python/3.9 aiohttp/3.9.5"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"state\": \"presentation_sent\",\n    \"created_at\": \"2026-02-05T05:04:53.471618Z\",\n    \"updated_at\": \"2026-02-05T05:06:16.308161Z\",\n    \"trace\": false,\n    \"presentation_exchange_id\": \"48c84c22-f4f4-4cc3-989c-e595ad93d5f2\",\n    \"connection_id\": \"9fbd9ab4-8171-40b2-acef-d33d96d9bc3c\",\n    \"thread_id\": \"e924aa9e-b2ff-4b05-8cfc-16810a68e985\",\n    \"initiator\": \"external\",\n    \"role\": \"prover\",\n    \"presentation_request\": {\n        \"nonce\": \"608782850921269958360582\",\n        \"name\": \"Student Credential Verification\",\n        \"version\": \"1.0\",\n        \"requested_attributes\": {\n            \"name_attr\": {\n                \"name\": \"name\",\n                \"restrictions\": [\n                    {\n                        \"schema_name\": \"student_schema\",\n                        \"schema_version\": \"1.0.0\"\n                    }\n                ]\n            },\n            \"degree_attr\": {\n                \"name\": \"degree\",\n                \"restrictions\": [\n                    {\n                        \"schema_name\": \"student_schema\",\n                        \"schema_version\": \"1.0.0\"\n                    }\n                ]\n            },\n            \"graduation_year_attr\": {\n                \"name\": \"graduation_year\",\n                \"restrictions\": [\n                    {\n                        \"schema_name\": \"student_schema\",\n                        \"schema_version\": \"1.0.0\"\n                    }\n                ]\n            },\n            \"gpa_attr\": {\n                \"name\": \"gpa\",\n                \"restrictions\": [\n                    {\n                        \"schema_name\": \"student_schema\",\n                        \"schema_version\": \"1.0.0\"\n                    }\n                ]\n            },\n            \"roll_number_attr\": {\n                \"name\": \"rollNum\",\n                \"restrictions\": [\n                    {\n                        \"schema_name\": \"student_schema\",\n                        \"schema_version\": \"1.0.0\"\n                    }\n                ]\n            }\n        },\n        \"requested_predicates\": {}\n    },\n    \"presentation_request_dict\": {\n        \"@type\": \"https://didcomm.org/present-proof/1.0/request-presentation\",\n        \"@id\": \"e924aa9e-b2ff-4b05-8cfc-16810a68e985\",\n        \"request_presentations~attach\": [\n            {\n                \"@id\": \"libindy-request-presentation-0\",\n                \"mime-type\": \"application/json\",\n                \"data\": {\n                    \"base64\": \"eyJuYW1lIjogIlN0dWRlbnQgQ3JlZGVudGlhbCBWZXJpZmljYXRpb24iLCAidmVyc2lvbiI6ICIxLjAiLCAicmVxdWVzdGVkX2F0dHJpYnV0ZXMiOiB7Im5hbWVfYXR0ciI6IHsibmFtZSI6ICJuYW1lIiwgInJlc3RyaWN0aW9ucyI6IFt7InNjaGVtYV9uYW1lIjogInN0dWRlbnRfc2NoZW1hIiwgInNjaGVtYV92ZXJzaW9uIjogIjEuMC4wIn1dfSwgImRlZ3JlZV9hdHRyIjogeyJuYW1lIjogImRlZ3JlZSIsICJyZXN0cmljdGlvbnMiOiBbeyJzY2hlbWFfbmFtZSI6ICJzdHVkZW50X3NjaGVtYSIsICJzY2hlbWFfdmVyc2lvbiI6ICIxLjAuMCJ9XX0sICJncmFkdWF0aW9uX3llYXJfYXR0ciI6IHsibmFtZSI6ICJncmFkdWF0aW9uX3llYXIiLCAicmVzdHJpY3Rpb25zIjogW3sic2NoZW1hX25hbWUiOiAic3R1ZGVudF9zY2hlbWEiLCAic2NoZW1hX3ZlcnNpb24iOiAiMS4wLjAifV19LCAiZ3BhX2F0dHIiOiB7Im5hbWUiOiAiZ3BhIiwgInJlc3RyaWN0aW9ucyI6IFt7InNjaGVtYV9uYW1lIjogInN0dWRlbnRfc2NoZW1hIiwgInNjaGVtYV92ZXJzaW9uIjogIjEuMC4wIn1dfSwgInJvbGxfbnVtYmVyX2F0dHIiOiB7Im5hbWUiOiAicm9sbE51bSIsICJyZXN0cmljdGlvbnMiOiBbeyJzY2hlbWFfbmFtZSI6ICJzdHVkZW50X3NjaGVtYSIsICJzY2hlbWFfdmVyc2lvbiI6ICIxLjAuMCJ9XX19LCAicmVxdWVzdGVkX3ByZWRpY2F0ZXMiOiB7fSwgIm5vbmNlIjogIjYwODc4Mjg1MDkyMTI2OTk1ODM2MDU4MiJ9\"\n                }\n            }\n        ]\n    },\n    \"presentation\": {\n        \"proof\": {\n            \"proofs\": [\n                {\n                    \"primary_proof\": {\n                        \"eq_proof\": {\n                            \"revealed_attrs\": {\n                                \"degree\": \"61497683248971325197987609511866345748683223860610212668537680390177994173691\",\n                                \"gpa\": \"81889116307471526634991078690219428467964333514135629883119670979906585216737\",\n                                \"name\": \"104685412943095697049190788361088162606391981060746226949025203736333614092699\",\n                                \"rollnum\": \"75493037404887257336487986861714456043488391427751424071277227234306028888787\"\n                            },\n                            \"a_prime\": \"2737087934665564078830068107226855347785593496262094898031942716696682945115157761855003826939196675866811232924324206352501397826208595599349725773868599936427967657847892199792776909477414253259768033259093795837070095998385608501549060699676846831499832014496241711662282225365699564560160641881387286217140948003540278448959275191455159099641376207023201929231854246681990762884571656800624307173734583784361470910372352231815730524033322602322843266079406615512364974668020994767436120504134570160302895762821795902367442842848949119940099438507358377821236714555156099938785742517554633248951889224214863361179\",\n                            \"e\": \"149811150248283909300212999415023352009554551513474652396837871068829025304591997310143514622446297075032994473201146321026900728289874741\",\n                            \"v\": \"741160426660987055883189908265701634583797904608797708076931353371399052003474883434524278427064785757860133435736152325181797321007893312202226462178956128252294320584274942009332712005988814511984693532888713859513171850078169351891687010140188901040301720235215717508168838114323481665661362265205148740531968126673489344613698266736375536173292441500423512761469366598491895611751688218510174023865381764148594549255357880010594816385621706968012818107431617717735347390384676784297118734250996630122772069552132728394200806932515257969647487924664956955014853962586531571627452162755905841071336337357443667776945727181772855974459778550295748331448196598214665592667261287631038737576636773753577519440946519832573816441436790471813392076990543520167612849631489479917861179995780173517787064411220898625254903824987984270521190217112499808901148812486174649122312970143128359036392997560956132799398411045665817453\",\n                            \"m\": {\n                                \"graduation_year\": \"2527806995133710185746745920775879203696882178656530145647151785449643565308390964648680078184218626536179425554842596744653607993131705584278584194286001686645622401206342644791\",\n                                \"master_secret\": \"10918573107883514487267530494776057407645937682345283829940244785601169655859903040378262299356169121903347799338014221949214996208771002690152288610382541497562865211376693105354\"\n                            },\n                            \"m2\": \"343445544046407383970768665812783107413188307095141986183070218982213427210316231951812176830642971654856048472139372574596936150283660481840116435183988314801909191197546643059226136643445590363719607023757738538191343192045128026443197968538774692663792514520125549392330536286321767170078204782144590288394095725588760622214795731771227148556583666035826134452782777153916777759137406525832769591646279403385224877584191782892740563613277795792657120882786252113861488123180076281751935622748354409978595147877914356833037789839755556790982089759973200970430288975381569005197393746441376651188160734877257870464222607051472053489261222263449009120080288919434434019983532278931461119285033856567660611891993915954580853399624606\"\n                        },\n                        \"ge_proofs\": []\n                    }\n                }\n            ],\n            \"aggregated_proof\": {\n                \"c_hash\": \"37628666627170399495935842502458254434327219754062697128602607237398621679889\",\n                \"c_list\": [\n                    [\n                        21,\n                        174,\n                        145,\n                        216,\n                        63,\n                        175,\n                        214,\n                        124,\n                        55,\n                        132,\n                        67,\n                        1,\n                        139,\n                        152,\n                        173,\n                        250,\n                        88,\n                        170,\n                        143,\n                        144,\n                        136,\n                        53,\n                        16,\n                        124,\n                        148,\n                        189,\n                        202,\n                        100,\n                        42,\n                        87,\n                        192,\n                        86,\n                        255,\n                        10,\n                        182,\n                        216,\n                        157,\n                        35,\n                        170,\n                        171,\n                        208,\n                        7,\n                        84,\n                        39,\n                        143,\n                        95,\n                        160,\n                        242,\n                        67,\n                        134,\n                        78,\n                        133,\n                        244,\n                        163,\n                        149,\n                        227,\n                        37,\n                        206,\n                        24,\n                        112,\n                        118,\n                        94,\n                        3,\n                        248,\n                        34,\n                        202,\n                        69,\n                        102,\n                        218,\n                        205,\n                        65,\n                        15,\n                        6,\n                        60,\n                        248,\n                        191,\n                        117,\n                        185,\n                        109,\n                        44,\n                        14,\n                        249,\n                        101,\n                        142,\n                        140,\n                        103,\n                        89,\n                        80,\n                        248,\n                        89,\n                        253,\n                        230,\n                        0,\n                        28,\n                        29,\n                        252,\n                        100,\n                        253,\n                        28,\n                        226,\n                        165,\n                        181,\n                        134,\n                        116,\n                        130,\n                        126,\n                        229,\n                        25,\n                        132,\n                        110,\n                        15,\n                        81,\n                        51,\n                        32,\n                        5,\n                        146,\n                        112,\n                        65,\n                        229,\n                        134,\n                        140,\n                        120,\n                        254,\n                        111,\n                        222,\n                        222,\n                        147,\n                        11,\n                        90,\n                        65,\n                        150,\n                        158,\n                        39,\n                        194,\n                        90,\n                        221,\n                        228,\n                        204,\n                        1,\n                        148,\n                        226,\n                        154,\n                        33,\n                        253,\n                        73,\n                        21,\n                        231,\n                        160,\n                        203,\n                        28,\n                        170,\n                        93,\n                        99,\n                        252,\n                        128,\n                        169,\n                        225,\n                        66,\n                        79,\n                        82,\n                        143,\n                        71,\n                        51,\n                        167,\n                        213,\n                        205,\n                        254,\n                        181,\n                        203,\n                        52,\n                        241,\n                        210,\n                        221,\n                        9,\n                        179,\n                        79,\n                        143,\n                        8,\n                        217,\n                        138,\n                        142,\n                        243,\n                        200,\n                        136,\n                        97,\n                        204,\n                        190,\n                        110,\n                        77,\n                        77,\n                        39,\n                        2,\n                        94,\n                        205,\n                        55,\n                        147,\n                        33,\n                        139,\n                        59,\n                        174,\n                        65,\n                        104,\n                        200,\n                        244,\n                        40,\n                        75,\n                        108,\n                        208,\n                        227,\n                        163,\n                        187,\n                        146,\n                        134,\n                        137,\n                        115,\n                        10,\n                        103,\n                        248,\n                        231,\n                        142,\n                        207,\n                        96,\n                        67,\n                        200,\n                        33,\n                        46,\n                        155,\n                        199,\n                        132,\n                        33,\n                        110,\n                        212,\n                        161,\n                        34,\n                        6,\n                        173,\n                        123,\n                        50,\n                        136,\n                        43,\n                        198,\n                        79,\n                        126,\n                        132,\n                        14,\n                        25,\n                        62,\n                        198,\n                        70,\n                        40,\n                        39,\n                        73,\n                        53,\n                        23,\n                        52,\n                        155\n                    ]\n                ]\n            }\n        },\n        \"requested_proof\": {\n            \"revealed_attrs\": {\n                \"degree_attr\": {\n                    \"raw\": \"Bachelor Of Technology In Electronic and communication Engineering\",\n                    \"encoded\": \"61497683248971325197987609511866345748683223860610212668537680390177994173691\",\n                    \"sub_proof_index\": 0\n                },\n                \"name_attr\": {\n                    \"raw\": \"Vineet\",\n                    \"encoded\": \"104685412943095697049190788361088162606391981060746226949025203736333614092699\",\n                    \"sub_proof_index\": 0\n                },\n                \"roll_number_attr\": {\n                    \"raw\": \"011EC191117\",\n                    \"encoded\": \"75493037404887257336487986861714456043488391427751424071277227234306028888787\",\n                    \"sub_proof_index\": 0\n                },\n                \"gpa_attr\": {\n                    \"raw\": \"9.19\",\n                    \"encoded\": \"81889116307471526634991078690219428467964333514135629883119670979906585216737\",\n                    \"sub_proof_index\": 0\n                }\n            },\n            \"self_attested_attrs\": {},\n            \"unrevealed_attrs\": {},\n            \"predicates\": {}\n        },\n        \"identifiers\": [\n            {\n                \"schema_id\": \"LXEu8NvQT415cFLcTj3Vbz:2:student_schema:1.0.0\",\n                \"cred_def_id\": \"LXEu8NvQT415cFLcTj3Vbz:3:CL:13:default\",\n                \"rev_reg_id\": \"LXEu8NvQT415cFLcTj3Vbz:4:LXEu8NvQT415cFLcTj3Vbz:3:CL:13:default:CL_ACCUM:a5647e2f-f64d-45a5-ab11-343b29380f0d\"\n            }\n        ]\n    },\n    \"auto_verify\": false,\n    \"auto_remove\": true\n}"
+				}
+			]
+		},
+		{
+			"name": "Delet Prrof Req",
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"url": "http://localhost:8041/present-proof/records/5d0e3a71-0de2-478b-9db9-d8a6401549a2"
+			},
+			"response": []
+		},
+		{
+			"name": "Ping With Connectioned Id For Verifier",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"comment\": \"Finalize Connection\"}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "http://localhost:8041/connections/8ba84d20-1206-411e-8aab-06ab2d4921be/send-ping"
+			},
+			"response": [
+				{
+					"name": "New Request",
+					"originalRequest": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"comment\": \"Finalize Connection\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "http://localhost:8041/connections/5d5e4a1a-51eb-486f-8dc8-bc61a9ce42ac/send-ping"
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "Text",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "53"
+						},
+						{
+							"key": "Date",
+							"value": "Thu, 27 Nov 2025 13:08:33 GMT"
+						},
+						{
+							"key": "Server",
+							"value": "Python/3.9 aiohttp/3.9.5"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"thread_id\": \"1002a1a1-09f8-46c6-a1fa-cf0e367342e2\"\n}"
+				}
+			]
+		},
+		{
+			"name": "Holder Presents Proof",
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "http://localhost:8041/present-proof/records"
+			},
+			"response": []
+		},
+		{
+			"name": "Check Reqest to verifuer",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
+				"url": "http://localhost:8041/present-proof/records/795616ed-9d3a-4832-90a0-8c73554a6284"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Basics MSG",
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"content\": \"Hello Holder, your credential is ready.\"\n}\n"
+				},
+				"url": "http://localhost:8041/connections/051dc1c4-a1c3-4e5d-aac1-6ae1fa70c998/messages"
+			},
+			"response": []
+		},
+		{
+			"name": "Ping With Connectioned Id",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\"comment\": \"Finalize Connection\"}\n",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "http://localhost:8041/connections/051dc1c4-a1c3-4e5d-aac1-6ae1fa70c998/send-ping"
+			},
+			"response": [
+				{
+					"name": "New Request",
+					"originalRequest": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"comment\": \"Finalize Connection\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "http://localhost:8041/connections/5d5e4a1a-51eb-486f-8dc8-bc61a9ce42ac/send-ping"
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "Text",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "Content-Length",
+							"value": "53"
+						},
+						{
+							"key": "Date",
+							"value": "Thu, 27 Nov 2025 13:08:33 GMT"
+						},
+						{
+							"key": "Server",
+							"value": "Python/3.9 aiohttp/3.9.5"
+						}
+					],
+					"cookie": [],
+					"body": "{\n    \"thread_id\": \"1002a1a1-09f8-46c6-a1fa-cf0e367342e2\"\n}"
+				}
+			]
+		},
+		{
+			"name": "Get Admin Token",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					},
+					{
+						"key": "api-key",
+						"value": "MyAdminApiKey123",
+						"type": "text",
+						"disabled": true
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"wallet_id\": \"vineet\",\n    \"wallet_key\": \"Vineet123\"\n}\n",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "http://localhost:8041/authorization/token"
+			},
+			"response": []
+		},
+		{
+			"name": "Get Status Of Network",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": "http://localhost:8031/revocation/registry/DVCrCQKaX3qBySqxEKMGnQ:4:DVCrCQKaX3qBySqxEKMGnQ:3:CL:11:default:CL_ACCUM:909ed81c-8263-4bea-9bcd-d41aefc6d7e2"
+			},
+			"response": []
+		},
+		{
+			"name": "Create User Wallet",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"wallet_name\": \"user1\",\n    \"wallet_key\": \"user@123\",\n    \"label\": \"User 1 Wallet\",\n    \"wallet_type\": \"askar\",\n    \"wallet_webhook_urls\": []\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "http://localhost:8041/multitenancy/wallet"
+			},
+			"response": []
+		},
+		{
+			"name": "Get User Token",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ3YWxsZXRfaWQiOiIyNzAwNzNlOS0wOWZjLTQzMjEtOGI2Ni0wZWJhYWY5NDJhOTQiLCJpYXQiOjE3NjQ4MzA5OTl9.DEjV7_y6TV53DRVkKLOqyu1PKKnnrCOLe2oh5PgcHPM",
+						"type": "text",
+						"disabled": true
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"wallet_key\": \"user@123\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "http://localhost:8041/multitenancy/wallet/685f3999-3625-41d7-879a-307d47f4159b/token"
+			},
+			"response": []
+		},
+		{
+			"name": "Get All User Wallet",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		},
+		{
+			"name": "Get User Wallet Details By Id",
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": "http://localhost:8041/multitenancy/wallet/1d9ec6ce-bf82-4e7b-adc6-440fe9a33f6f"
+			},
+			"response": []
+		},
+		{
+			"name": "Delete User",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"url": "http://localhost:8041/multitenancy/wallet/1d9ec6ce-bf82-4e7b-adc6-440fe9a33f6f/remove"
+			},
+			"response": []
+		},
+		{
+			"name": "New Request",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		},
+		{
+			"name": "New Request",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		}
+	]
+}

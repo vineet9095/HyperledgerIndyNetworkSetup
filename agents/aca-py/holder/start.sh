@@ -8,15 +8,17 @@ aca-py start \
   --admin-insecure-mode \
   --genesis-file /home/indy/genesis/pool_transactions_genesis \
   --wallet-type askar \
-  --wallet-name holder_wallet \
-  --wallet-key holderkey123 \
+  --wallet-name vineet \
+  --wallet-key Vineet123 \
   --auto-provision \
   --endpoint http://holder-agent:8040 \
+  --multitenant \
+  --multitenant-admin \
+  --jwt-secret "MyVeryStrongJWTSecretKey1234567890" \
   --log-level INFO \
   --auto-accept-invites \
   --auto-accept-requests \
+  --auto-ping-connection \
   --auto-respond-credential-offer \
   --auto-respond-credential-request \
-  --auto-respond-presentation-request \
-  --auto-store-credential \
-  --auto-verify-presentation
+  --auto-store-credential
