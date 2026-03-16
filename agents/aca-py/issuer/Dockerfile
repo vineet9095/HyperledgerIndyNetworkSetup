@@ -7,6 +7,9 @@ USER root
 # Install curl, nano (optional, helpful for debugging)
 RUN apt-get update && apt-get install -y curl nano && apt-get clean
 
+# IMPORTANT: install postgres support
+RUN pip install aries-askar[postgres]
+
 # Working directory
 WORKDIR /home/indy
 

@@ -1,13 +1,12 @@
 version: '3.8'
 
 
-
 services:
 
   node1:
     image: ghcr.io/hyperledger/indy-node-container/indy_node:1.2.0-bullseye
     container_name: indy_node1
-    restart: no
+    restart: unless-stopped
 
     environment:
       INDY_NODE_NAME: node1
@@ -15,19 +14,18 @@ services:
       INDY_NODE_PORT: 9701
       INDY_CLIENT_IP: 172.50.0.11
       INDY_CLIENT_PORT: 9801
-      INDY_NETWORK_NAME: indy7
+      INDY_NETWORK_NAME: indy4
 
-      POOL_GENESIS_PATH: /var/lib/indy/genesis/indy7/pool_transactions_genesis
-      DOMAIN_GENESIS_PATH: /var/lib/indy/genesis/indy7/domain_transactions_genesis
+      POOL_GENESIS_PATH: /var/lib/indy/genesis/indy4/pool_transactions_genesis
+      DOMAIN_GENESIS_PATH: /var/lib/indy/genesis/indy4/domain_transactions_genesis
 
-      INDY_LOG_LEVEL: DEBUG
+      INDY_LOG_LEVEL: ${INDY_LOG_LEVEL:-DEBUG}
       PYTHONUNBUFFERED: "1"
-      INDY_ENABLE_STACKTRACE: "1"
 
     volumes:
       - ./data/nodes/node1/data:/var/lib/indy/data
       - ./data/nodes/node1/keys:/var/lib/indy/keys
-      - ./data/genesis/indy7:/var/lib/indy/genesis/indy7
+      - ./data/genesis/indy4:/var/lib/indy/genesis/indy4/indy4
       - ./config:/etc/indy
 
       # Auto-created writable dirs
@@ -54,8 +52,8 @@ services:
           mkdir -p /var/lib/indy/backup
           mkdir -p /var/lib/indy/plugins
           mkdir -p /var/lib/indy/cli
-          mkdir -p /var/lib/indy/node-info/indy7
-          mkdir -p /var/lib/indy/genesis/indy7
+          mkdir -p /var/lib/indy/node-info/indy4
+          mkdir -p /var/lib/indy/genesis/indy4
 
             echo "[INFO] Fresh Network → Generating new keys from COMMON_SEED"
 
@@ -84,11 +82,10 @@ services:
       indy_net:
         ipv4_address: 172.50.0.11
 
-
   node2:
     image: ghcr.io/hyperledger/indy-node-container/indy_node:1.2.0-bullseye
     container_name: indy_node2
-    restart: no
+    restart: unless-stopped
 
     environment:
       INDY_NODE_NAME: node2
@@ -96,19 +93,18 @@ services:
       INDY_NODE_PORT: 9702
       INDY_CLIENT_IP: 172.50.0.12
       INDY_CLIENT_PORT: 9802
-      INDY_NETWORK_NAME: indy7
+      INDY_NETWORK_NAME: indy4
 
-      POOL_GENESIS_PATH: /var/lib/indy/genesis/indy7/pool_transactions_genesis
-      DOMAIN_GENESIS_PATH: /var/lib/indy/genesis/indy7/domain_transactions_genesis
+      POOL_GENESIS_PATH: /var/lib/indy/genesis/indy4/pool_transactions_genesis
+      DOMAIN_GENESIS_PATH: /var/lib/indy/genesis/indy4/domain_transactions_genesis
 
-      INDY_LOG_LEVEL: DEBUG
+      INDY_LOG_LEVEL: ${INDY_LOG_LEVEL:-DEBUG}
       PYTHONUNBUFFERED: "1"
-      INDY_ENABLE_STACKTRACE: "1"
 
     volumes:
       - ./data/nodes/node2/data:/var/lib/indy/data
       - ./data/nodes/node2/keys:/var/lib/indy/keys
-      - ./data/genesis/indy7:/var/lib/indy/genesis/indy7
+      - ./data/genesis/indy4:/var/lib/indy/genesis/indy4/indy4
       - ./config:/etc/indy
 
       # Auto-created writable dirs
@@ -135,8 +131,8 @@ services:
           mkdir -p /var/lib/indy/backup
           mkdir -p /var/lib/indy/plugins
           mkdir -p /var/lib/indy/cli
-          mkdir -p /var/lib/indy/node-info/indy7
-          mkdir -p /var/lib/indy/genesis/indy7
+          mkdir -p /var/lib/indy/node-info/indy4
+          mkdir -p /var/lib/indy/genesis/indy4
 
             echo "[INFO] Fresh Network → Generating new keys from COMMON_SEED"
 
@@ -165,11 +161,10 @@ services:
       indy_net:
         ipv4_address: 172.50.0.12
 
-
   node3:
     image: ghcr.io/hyperledger/indy-node-container/indy_node:1.2.0-bullseye
     container_name: indy_node3
-    restart: no
+    restart: unless-stopped
 
     environment:
       INDY_NODE_NAME: node3
@@ -177,19 +172,18 @@ services:
       INDY_NODE_PORT: 9703
       INDY_CLIENT_IP: 172.50.0.13
       INDY_CLIENT_PORT: 9803
-      INDY_NETWORK_NAME: indy7
+      INDY_NETWORK_NAME: indy4
 
-      POOL_GENESIS_PATH: /var/lib/indy/genesis/indy7/pool_transactions_genesis
-      DOMAIN_GENESIS_PATH: /var/lib/indy/genesis/indy7/domain_transactions_genesis
+      POOL_GENESIS_PATH: /var/lib/indy/genesis/indy4/pool_transactions_genesis
+      DOMAIN_GENESIS_PATH: /var/lib/indy/genesis/indy4/domain_transactions_genesis
 
-      INDY_LOG_LEVEL: DEBUG
+      INDY_LOG_LEVEL: ${INDY_LOG_LEVEL:-DEBUG}
       PYTHONUNBUFFERED: "1"
-      INDY_ENABLE_STACKTRACE: "1"
 
     volumes:
       - ./data/nodes/node3/data:/var/lib/indy/data
       - ./data/nodes/node3/keys:/var/lib/indy/keys
-      - ./data/genesis/indy7:/var/lib/indy/genesis/indy7
+      - ./data/genesis/indy4:/var/lib/indy/genesis/indy4/indy4
       - ./config:/etc/indy
 
       # Auto-created writable dirs
@@ -216,8 +210,8 @@ services:
           mkdir -p /var/lib/indy/backup
           mkdir -p /var/lib/indy/plugins
           mkdir -p /var/lib/indy/cli
-          mkdir -p /var/lib/indy/node-info/indy7
-          mkdir -p /var/lib/indy/genesis/indy7
+          mkdir -p /var/lib/indy/node-info/indy4
+          mkdir -p /var/lib/indy/genesis/indy4
 
             echo "[INFO] Fresh Network → Generating new keys from COMMON_SEED"
 
@@ -246,11 +240,10 @@ services:
       indy_net:
         ipv4_address: 172.50.0.13
 
-
   node4:
     image: ghcr.io/hyperledger/indy-node-container/indy_node:1.2.0-bullseye
     container_name: indy_node4
-    restart: no
+    restart: unless-stopped
 
     environment:
       INDY_NODE_NAME: node4
@@ -258,19 +251,18 @@ services:
       INDY_NODE_PORT: 9704
       INDY_CLIENT_IP: 172.50.0.14
       INDY_CLIENT_PORT: 9804
-      INDY_NETWORK_NAME: indy7
+      INDY_NETWORK_NAME: indy4
 
-      POOL_GENESIS_PATH: /var/lib/indy/genesis/indy7/pool_transactions_genesis
-      DOMAIN_GENESIS_PATH: /var/lib/indy/genesis/indy7/domain_transactions_genesis
+      POOL_GENESIS_PATH: /var/lib/indy/genesis/indy4/pool_transactions_genesis
+      DOMAIN_GENESIS_PATH: /var/lib/indy/genesis/indy4/domain_transactions_genesis
 
-      INDY_LOG_LEVEL: DEBUG
+      INDY_LOG_LEVEL: ${INDY_LOG_LEVEL:-DEBUG}
       PYTHONUNBUFFERED: "1"
-      INDY_ENABLE_STACKTRACE: "1"
 
     volumes:
       - ./data/nodes/node4/data:/var/lib/indy/data
       - ./data/nodes/node4/keys:/var/lib/indy/keys
-      - ./data/genesis/indy7:/var/lib/indy/genesis/indy7
+      - ./data/genesis/indy4:/var/lib/indy/genesis/indy4/indy4
       - ./config:/etc/indy
 
       # Auto-created writable dirs
@@ -297,8 +289,8 @@ services:
           mkdir -p /var/lib/indy/backup
           mkdir -p /var/lib/indy/plugins
           mkdir -p /var/lib/indy/cli
-          mkdir -p /var/lib/indy/node-info/indy7
-          mkdir -p /var/lib/indy/genesis/indy7
+          mkdir -p /var/lib/indy/node-info/indy4
+          mkdir -p /var/lib/indy/genesis/indy4
 
             echo "[INFO] Fresh Network → Generating new keys from COMMON_SEED"
 
@@ -327,250 +319,26 @@ services:
       indy_net:
         ipv4_address: 172.50.0.14
 
-
-  node5:
-    image: ghcr.io/hyperledger/indy-node-container/indy_node:1.2.0-bullseye
-    container_name: indy_node5
-    restart: no
-
+  postgres:
+    image: postgres:14
+    container_name: indy_postgres
+    restart: unless-stopped
     environment:
-      INDY_NODE_NAME: node5
-      INDY_NODE_IP: 172.50.0.15
-      INDY_NODE_PORT: 9705
-      INDY_CLIENT_IP: 172.50.0.15
-      INDY_CLIENT_PORT: 9805
-      INDY_NETWORK_NAME: indy7
-
-      POOL_GENESIS_PATH: /var/lib/indy/genesis/indy7/pool_transactions_genesis
-      DOMAIN_GENESIS_PATH: /var/lib/indy/genesis/indy7/domain_transactions_genesis
-
-      INDY_LOG_LEVEL: DEBUG
-      PYTHONUNBUFFERED: "1"
-      INDY_ENABLE_STACKTRACE: "1"
-
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:5432:5432"
     volumes:
-      - ./data/nodes/node5/data:/var/lib/indy/data
-      - ./data/nodes/node5/keys:/var/lib/indy/keys
-      - ./data/genesis/indy7:/var/lib/indy/genesis/indy7
-      - ./config:/etc/indy
-
-      # Auto-created writable dirs
-      - ./data/logs/node5:/var/lib/indy/log
-      - ./data/ledger/node5:/var/lib/indy/ledger
-      - ./data/backup/node5:/var/lib/indy/backup
-      - ./data/plugins:/var/lib/indy/plugins
-      - ./data/cli:/var/lib/indy/cli
-      - ./data/node-info:/var/lib/indy/node-info
-
-    entrypoint:
-      - /bin/bash
-      - -c
-      - |
-          echo "===================================================="
-          echo " STARTING NODE node5 (Self-Healing Mode)"
-          echo "===================================================="
-
-          echo "[INFO] Ensuring required Indy directories exist..."
-          mkdir -p /var/lib/indy/keys/node5
-          mkdir -p /var/lib/indy/data
-          mkdir -p /var/lib/indy/log
-          mkdir -p /var/lib/indy/ledger
-          mkdir -p /var/lib/indy/backup
-          mkdir -p /var/lib/indy/plugins
-          mkdir -p /var/lib/indy/cli
-          mkdir -p /var/lib/indy/node-info/indy7
-          mkdir -p /var/lib/indy/genesis/indy7
-
-            echo "[INFO] Fresh Network → Generating new keys from COMMON_SEED"
-
-            init_indy_keys \
-            --name node5 \
-            --seed "000000000000000000000000000node5" \
-            --force
-             
-          
-            echo "[INFO] Keys Generated"
-          
-
-          echo "[INFO] Directory structure after preparation:"
-          ls -R /var/lib/indy
-
-          echo "----------------------------------------------------"
-          echo "[INFO] Starting Indy Node node5"
-          echo "----------------------------------------------------"
-
-          exec start_indy_node \
-            node5 \
-            172.50.0.15 9705 \
-            172.50.0.15 9805
-
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       indy_net:
-        ipv4_address: 172.50.0.15
-
-
-  node6:
-    image: ghcr.io/hyperledger/indy-node-container/indy_node:1.2.0-bullseye
-    container_name: indy_node6
-    restart: no
-
-    environment:
-      INDY_NODE_NAME: node6
-      INDY_NODE_IP: 172.50.0.16
-      INDY_NODE_PORT: 9706
-      INDY_CLIENT_IP: 172.50.0.16
-      INDY_CLIENT_PORT: 9806
-      INDY_NETWORK_NAME: indy7
-
-      POOL_GENESIS_PATH: /var/lib/indy/genesis/indy7/pool_transactions_genesis
-      DOMAIN_GENESIS_PATH: /var/lib/indy/genesis/indy7/domain_transactions_genesis
-
-      INDY_LOG_LEVEL: DEBUG
-      PYTHONUNBUFFERED: "1"
-      INDY_ENABLE_STACKTRACE: "1"
-
-    volumes:
-      - ./data/nodes/node6/data:/var/lib/indy/data
-      - ./data/nodes/node6/keys:/var/lib/indy/keys
-      - ./data/genesis/indy7:/var/lib/indy/genesis/indy7
-      - ./config:/etc/indy
-
-      # Auto-created writable dirs
-      - ./data/logs/node6:/var/lib/indy/log
-      - ./data/ledger/node6:/var/lib/indy/ledger
-      - ./data/backup/node6:/var/lib/indy/backup
-      - ./data/plugins:/var/lib/indy/plugins
-      - ./data/cli:/var/lib/indy/cli
-      - ./data/node-info:/var/lib/indy/node-info
-
-    entrypoint:
-      - /bin/bash
-      - -c
-      - |
-          echo "===================================================="
-          echo " STARTING NODE node6 (Self-Healing Mode)"
-          echo "===================================================="
-
-          echo "[INFO] Ensuring required Indy directories exist..."
-          mkdir -p /var/lib/indy/keys/node6
-          mkdir -p /var/lib/indy/data
-          mkdir -p /var/lib/indy/log
-          mkdir -p /var/lib/indy/ledger
-          mkdir -p /var/lib/indy/backup
-          mkdir -p /var/lib/indy/plugins
-          mkdir -p /var/lib/indy/cli
-          mkdir -p /var/lib/indy/node-info/indy7
-          mkdir -p /var/lib/indy/genesis/indy7
-
-            echo "[INFO] Fresh Network → Generating new keys from COMMON_SEED"
-
-            init_indy_keys \
-            --name node6 \
-            --seed "000000000000000000000000000node6" \
-            --force
-             
-          
-            echo "[INFO] Keys Generated"
-          
-
-          echo "[INFO] Directory structure after preparation:"
-          ls -R /var/lib/indy
-
-          echo "----------------------------------------------------"
-          echo "[INFO] Starting Indy Node node6"
-          echo "----------------------------------------------------"
-
-          exec start_indy_node \
-            node6 \
-            172.50.0.16 9706 \
-            172.50.0.16 9806
-
-    networks:
-      indy_net:
-        ipv4_address: 172.50.0.16
-
-
-  node7:
-    image: ghcr.io/hyperledger/indy-node-container/indy_node:1.2.0-bullseye
-    container_name: indy_node7
-    restart: no
-
-    environment:
-      INDY_NODE_NAME: node7
-      INDY_NODE_IP: 172.50.0.17
-      INDY_NODE_PORT: 9707
-      INDY_CLIENT_IP: 172.50.0.17
-      INDY_CLIENT_PORT: 9807
-      INDY_NETWORK_NAME: indy7
-
-      POOL_GENESIS_PATH: /var/lib/indy/genesis/indy7/pool_transactions_genesis
-      DOMAIN_GENESIS_PATH: /var/lib/indy/genesis/indy7/domain_transactions_genesis
-
-      INDY_LOG_LEVEL: DEBUG
-      PYTHONUNBUFFERED: "1"
-      INDY_ENABLE_STACKTRACE: "1"
-
-    volumes:
-      - ./data/nodes/node7/data:/var/lib/indy/data
-      - ./data/nodes/node7/keys:/var/lib/indy/keys
-      - ./data/genesis/indy7:/var/lib/indy/genesis/indy7
-      - ./config:/etc/indy
-
-      # Auto-created writable dirs
-      - ./data/logs/node7:/var/lib/indy/log
-      - ./data/ledger/node7:/var/lib/indy/ledger
-      - ./data/backup/node7:/var/lib/indy/backup
-      - ./data/plugins:/var/lib/indy/plugins
-      - ./data/cli:/var/lib/indy/cli
-      - ./data/node-info:/var/lib/indy/node-info
-
-    entrypoint:
-      - /bin/bash
-      - -c
-      - |
-          echo "===================================================="
-          echo " STARTING NODE node7 (Self-Healing Mode)"
-          echo "===================================================="
-
-          echo "[INFO] Ensuring required Indy directories exist..."
-          mkdir -p /var/lib/indy/keys/node7
-          mkdir -p /var/lib/indy/data
-          mkdir -p /var/lib/indy/log
-          mkdir -p /var/lib/indy/ledger
-          mkdir -p /var/lib/indy/backup
-          mkdir -p /var/lib/indy/plugins
-          mkdir -p /var/lib/indy/cli
-          mkdir -p /var/lib/indy/node-info/indy7
-          mkdir -p /var/lib/indy/genesis/indy7
-
-            echo "[INFO] Fresh Network → Generating new keys from COMMON_SEED"
-
-            init_indy_keys \
-            --name node7 \
-            --seed "000000000000000000000000000node7" \
-            --force
-             
-          
-            echo "[INFO] Keys Generated"
-          
-
-          echo "[INFO] Directory structure after preparation:"
-          ls -R /var/lib/indy
-
-          echo "----------------------------------------------------"
-          echo "[INFO] Starting Indy Node node7"
-          echo "----------------------------------------------------"
-
-          exec start_indy_node \
-            node7 \
-            172.50.0.17 9707 \
-            172.50.0.17 9807
-
-    networks:
-      indy_net:
-        ipv4_address: 172.50.0.17
-
-
+        ipv4_address: 172.50.0.60
 
   indy_cli:
     image: jonstjohn/indy-cli
@@ -585,17 +353,12 @@ services:
 
       - node4
 
-      - node5
-
-      - node6
-
-      - node7
 
     networks:
       indy_net:
         ipv4_address: 172.50.0.50
     volumes:
-      - ./data/genesis/indy7:/var/lib/indy/genesis/indy7
+      - ./data/genesis/indy4:/var/lib/indy/genesis/indy4/indy4
     entrypoint:
       - /bin/bash
       - -c
@@ -603,6 +366,46 @@ services:
           echo "Indy CLI container ready."
           echo "Run: docker exec -it indy_cli bash"
           sleep infinity
+
+  ledger-explorer:
+    image: von-network-explorer
+    pull_policy: never
+    container_name: indy_explorer
+    restart: unless-stopped
+    environment:
+      PORT: 9000
+      REGISTER_NEW_DIDS: "True"
+      LEDGER_INSTANCE_NAME: "TruSSINet"
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - ./data/genesis/indy4/pool_transactions_genesis:/home/indy/genesis.txn:ro
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+          GENESIS_FILE=/home/indy/genesis.txn PORT=9000 REGISTER_NEW_DIDS=True LEDGER_INSTANCE_NAME=TruSSINet python -m server.server
+    depends_on:
+      - node1
+      - node2
+      - node3
+      - node4
+    networks:
+      indy_net:
+        ipv4_address: 172.50.0.70
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: indy_pgadmin
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+    ports:
+      - "127.0.0.1:5050:80"
+    networks:
+      indy_net:
+        ipv4_address: 172.50.0.61
 
 networks:
   indy_net:

@@ -7,11 +7,14 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: verifier-agent
+    restart: unless-stopped
+    env_file:
+      - ../../../.env
     ports:
-      - "8050:8050"   # inbound
-      - "8051:8051"   # admin
+      - "127.0.0.1:8050:8050"   # inbound
+      - "127.0.0.1:8051:8051"   # admin
     volumes:
-      - ../../indy/genesis:/home/indy/genesis
+      - ../../../data/genesis/indy4:/home/indy/genesis
     entrypoint: ["/bin/sh", "/home/indy/start.sh"]
 
     networks:

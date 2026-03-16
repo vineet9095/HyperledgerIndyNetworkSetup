@@ -1,6 +1,12 @@
 #!/bin/bash
 set -e
 
+# Validate required environment variables
+: "${VERIFIER_WALLET_KEY:?VERIFIER_WALLET_KEY is not set. Check your .env file.}"
+: "${VERIFIER_ADMIN_API_KEY:?VERIFIER_ADMIN_API_KEY is not set. Check your .env file.}"
+: "${POSTGRES_USER:?POSTGRES_USER is not set. Check your .env file.}"
+: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set. Check your .env file.}"
+
 aca-py start \
   --inbound-transport http 0.0.0.0 8050 \
   --outbound-transport http \
@@ -9,10 +15,15 @@ aca-py start \
   --genesis-file /home/indy/genesis/pool_transactions_genesis \
   --wallet-type askar \
   --wallet-name verifier_wallet \
-  --wallet-key verifierkey123 \
+  --wallet-key "${VERIFIER_WALLET_KEY}" \
+  --wallet-storage-type postgres_storage \
+  --wallet-storage-config "{\"url\":\"postgres:5432\",\"max_connections\":5}" \
+  --wallet-storage-creds "{\"account\":\"${POSTGRES_USER}\",\"password\":\"${POSTGRES_PASSWORD}\",\"admin_account\":\"${POSTGRES_USER}\",\"admin_password\":\"${POSTGRES_PASSWORD}\"}" \
   --auto-provision \
   --endpoint http://verifier-agent:8050 \
   --log-level INFO \
   --auto-accept-invites \
-  --auto-accept-requests \
-  --auto-respond-presentation-request \
+  --auto-accept-requests
+
+  # --admin-api-key "${VERIFIER_ADMIN_API_KEY}" \ Replace Of --admin-insecure-mode
+

@@ -7,11 +7,14 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: holder-agent
+    restart: unless-stopped
+    env_file:
+      - ../../../.env
     ports:
-      - "8040:8040"   # inbound
-      - "8041:8041"   # admin
+      - "127.0.0.1:8040:8040"   # inbound
+      - "127.0.0.1:8041:8041"   # admin
     volumes:
-      - ../../indy/genesis:/home/indy/genesis
+      - ../../../data/genesis/indy4:/home/indy/genesis
     entrypoint: ["/bin/sh", "/home/indy/start.sh"]
 
     networks:
