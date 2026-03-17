@@ -1,4 +1,3 @@
-data/
 *.key
 *.key_secret
 node_modules/
