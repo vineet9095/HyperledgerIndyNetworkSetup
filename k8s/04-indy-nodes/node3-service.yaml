@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: indy-node3
+  namespace: trussinet
+  labels:
+    app: indy-node
+    node: node3
+spec:
+  clusterIP: None
+  selector:
+    app: indy-node
+    node: node3
+  ports:
+    - name: node-port
+      port: 9703
+      protocol: TCP
+    - name: client-port
+      port: 9803
+      protocol: TCP

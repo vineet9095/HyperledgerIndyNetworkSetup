@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: indy-config
+  namespace: trussinet
+data:
+  indy_config.py: |
+    """
+    Indy Node Configuration — Kubernetes Version
+    """
+    import os
+
+    NETWORK_NAME = 'indy4'
+
+    LOG_DIR       = '/var/lib/indy/log'
+    LEDGER_DIR    = '/var/lib/indy/ledger'
+    KEYS_DIR      = '/var/lib/indy/keys'
+    BACKUP_DIR    = '/var/lib/indy/backup'
+    GENESIS_DIR   = '/var/lib/indy/genesis/indy4'
+    PLUGINS_DIR   = '/var/lib/indy/plugins'
+    NODE_INFO_DIR = '/var/lib/indy/node-info'
+    CLI_BASE_DIR  = '/var/lib/indy/cli'
+
+    NODE_IP    = os.environ.get('INDY_NODE_IP',   '127.0.0.1')
+    NODE_PORT  = int(os.environ.get('INDY_NODE_PORT',   9701))
+    CLIENT_IP  = os.environ.get('INDY_CLIENT_IP', '127.0.0.1')
+    CLIENT_PORT = int(os.environ.get('INDY_CLIENT_PORT', 9801))
+
+    LOG_LEVEL = os.environ.get('INDY_LOG_LEVEL', 'INFO')
+
+    ENABLED_PLUGINS = []

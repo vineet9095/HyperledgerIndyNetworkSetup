@@ -1,0 +1,18 @@
+# ClusterIP service — agents reference postgres by name "postgres:5432"
+# which matches this service name, so no changes to agent start.sh needed.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: trussinet
+  labels:
+    app: postgres
+spec:
+  type: ClusterIP
+  selector:
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+      protocol: TCP

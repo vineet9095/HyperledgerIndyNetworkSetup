@@ -1,0 +1,58 @@
+# =============================================================================
+# Tails Server — Credential Revocation Support
+# Image: local-tails-server (built locally in Minikube's Docker daemon)
+# Build with:  eval $(minikube docker-env)
+#              cd agents/aca-py/indy-tails-server
+#              docker build -t local-tails-server -f docker/Dockerfile.tails-server .
+# =============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tails-server
+  namespace: trussinet
+  labels:
+    app: tails-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tails-server
+  template:
+    metadata:
+      labels:
+        app: tails-server
+    spec:
+      restartPolicy: Always
+
+      volumes:
+        - name: tails-storage
+          persistentVolumeClaim:
+            claimName: tails-storage
+
+      containers:
+        - name: tails-server
+          image: local-tails-server
+          imagePullPolicy: Never      # Image must exist in Minikube's daemon
+
+          command:
+            - tails-server
+            - --host
+            - "0.0.0.0"
+            - --port
+            - "6543"
+            - --storage-path
+            - /tails
+
+          ports:
+            - containerPort: 6543
+              name: tails
+
+          volumeMounts:
+            - name: tails-storage
+              mountPath: /tails
+
+          readinessProbe:
+            tcpSocket:
+              port: 6543
+            initialDelaySeconds: 5
+            periodSeconds: 10

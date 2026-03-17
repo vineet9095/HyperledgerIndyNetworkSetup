@@ -1,0 +1,148 @@
+# =============================================================================
+# Indy Node 1 — StatefulSet
+# Uses hostNetwork: true so the node binds on the Minikube host IP directly.
+# MY_HOST_IP (status.hostIP via Downward API) replaces the Docker static IP.
+# Genesis is mounted from the genesis-files ConfigMap (created by setup-k8s.sh).
+# =============================================================================
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: indy-node1
+  namespace: trussinet
+  labels:
+    app: indy-node
+    node: node1
+spec:
+  serviceName: indy-node1
+  replicas: 1
+  selector:
+    matchLabels:
+      app: indy-node
+      node: node1
+  template:
+    metadata:
+      labels:
+        app: indy-node
+        node: node1
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      restartPolicy: Always
+
+      volumes:
+        - name: node1-storage
+          persistentVolumeClaim:
+            claimName: node1-storage
+        - name: genesis-files
+          configMap:
+            name: genesis-files
+        - name: indy-config
+          configMap:
+            name: indy-config
+        - name: indy-log
+          emptyDir: {}
+        - name: indy-backup
+          emptyDir: {}
+        - name: indy-plugins
+          emptyDir: {}
+        - name: indy-cli
+          emptyDir: {}
+        - name: indy-node-info
+          emptyDir: {}
+
+      containers:
+        - name: indy-node1
+          image: ghcr.io/hyperledger/indy-node-container/indy_node:1.2.0-bullseye
+          imagePullPolicy: IfNotPresent
+
+          env:
+            - name: INDY_NODE_NAME
+              value: "node1"
+            - name: NODE_SEED
+              value: "000000000000000000000000000node1"
+            - name: INDY_NODE_PORT
+              value: "9701"
+            - name: INDY_CLIENT_PORT
+              value: "9801"
+            - name: INDY_NETWORK_NAME
+              value: "indy4"
+            - name: POOL_GENESIS_PATH
+              value: "/var/lib/indy/genesis/indy4/indy4/pool_transactions_genesis"
+            - name: DOMAIN_GENESIS_PATH
+              value: "/var/lib/indy/genesis/indy4/indy4/domain_transactions_genesis"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            # Downward API: pod's host IP (= Minikube node IP = genesis node IP)
+            - name: INDY_NODE_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: INDY_CLIENT_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: INDY_LOG_LEVEL
+              valueFrom:
+                secretKeyRef:
+                  name: trussinet-secrets
+                  key: INDY_LOG_LEVEL
+
+          volumeMounts:
+            - name: node1-storage
+              mountPath: /var/lib/indy/data
+              subPath: data
+            - name: node1-storage
+              mountPath: /var/lib/indy/keys
+              subPath: keys
+            - name: node1-storage
+              mountPath: /var/lib/indy/ledger
+              subPath: ledger
+            - name: genesis-files
+              mountPath: /var/lib/indy/genesis/indy4/indy4
+              readOnly: true
+            - name: indy-config
+              mountPath: /etc/indy
+            - name: indy-log
+              mountPath: /var/lib/indy/log
+            - name: indy-backup
+              mountPath: /var/lib/indy/backup
+            - name: indy-plugins
+              mountPath: /var/lib/indy/plugins
+            - name: indy-cli
+              mountPath: /var/lib/indy/cli
+            - name: indy-node-info
+              mountPath: /var/lib/indy/node-info
+
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo "===================================================="
+              echo " STARTING NODE node1 (Kubernetes / hostNetwork mode)"
+              echo "===================================================="
+
+              echo "[INFO] Host IP (from Downward API): ${INDY_NODE_IP}"
+
+              echo "[INFO] Ensuring Indy directories exist..."
+              mkdir -p /var/lib/indy/keys/node1
+              mkdir -p /var/lib/indy/data
+              mkdir -p /var/lib/indy/log
+              mkdir -p /var/lib/indy/ledger
+              mkdir -p /var/lib/indy/backup
+              mkdir -p /var/lib/indy/plugins
+              mkdir -p /var/lib/indy/cli
+              mkdir -p /var/lib/indy/node-info/indy4
+
+              echo "[INFO] Generating node keys from seed..."
+              init_indy_keys \
+                --name node1 \
+                --seed "000000000000000000000000000node1" \
+                --force
+
+              echo "[INFO] Keys generated."
+
+              echo "[INFO] Starting Indy Node node1 on ${INDY_NODE_IP}:9701 / ${INDY_CLIENT_IP}:9801"
+              exec start_indy_node \
+                node1 \
+                ${INDY_NODE_IP} 9701 \
+                ${INDY_CLIENT_IP} 9801

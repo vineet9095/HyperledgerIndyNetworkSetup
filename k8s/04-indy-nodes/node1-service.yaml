@@ -1,0 +1,23 @@
+# Headless service for DNS-based discovery of node1 within the cluster.
+# With hostNetwork:true the actual ports are on the Minikube host — this
+# service exists for completeness and intra-cluster DNS.
+apiVersion: v1
+kind: Service
+metadata:
+  name: indy-node1
+  namespace: trussinet
+  labels:
+    app: indy-node
+    node: node1
+spec:
+  clusterIP: None
+  selector:
+    app: indy-node
+    node: node1
+  ports:
+    - name: node-port
+      port: 9701
+      protocol: TCP
+    - name: client-port
+      port: 9801
+      protocol: TCP
