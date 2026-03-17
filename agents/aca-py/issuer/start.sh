@@ -4,6 +4,7 @@ set -e
 # Validate required environment variables
 : "${ISSUER_WALLET_KEY:?ISSUER_WALLET_KEY is not set. Check your .env file.}"
 : "${ISSUER_ADMIN_API_KEY:?ISSUER_ADMIN_API_KEY is not set. Check your .env file.}"
+: "${ISSUER_JWT_SECRET:?ISSUER_JWT_SECRET is not set. Check your .env file.}"
 : "${POSTGRES_USER:?POSTGRES_USER is not set. Check your .env file.}"
 : "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set. Check your .env file.}"
 
@@ -22,6 +23,9 @@ aca-py start \
   --auto-provision \
   --endpoint http://issuer-agent:8030 \
   --tails-server-base-url http://tails-server:6543 \
+  --multitenant \
+  --multitenant-admin \
+  --jwt-secret "${ISSUER_JWT_SECRET}" \
   --log-level INFO \
   --auto-accept-invites \
   --auto-accept-requests \
