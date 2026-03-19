@@ -1,0 +1,13 @@
+terraform/.terraform/
+terraform/.terraform.lock.hcl
+terraform/terraform.tfstate
+terraform/terraform.tfstate.backup
+terraform/terraform.tfvars
+terraform/*.tfplan
+terraform/tfplan
+k8s/.genesis-gke/
+k8s/overlays/gke/kustomization.yaml.bak
+
+# Service account key — downloaded by phase1-gcp-setup.sh, must NOT be committed
+*-sa-key.json
+scripts/*.json

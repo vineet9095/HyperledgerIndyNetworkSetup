@@ -1,0 +1,19 @@
+# ClusterIP for internal access (agents reference tails-server:6543)
+# NodePort exposes the tails server externally for revocation file downloads.
+apiVersion: v1
+kind: Service
+metadata:
+  name: tails-server
+  namespace: trussinet
+  labels:
+    app: tails-server
+spec:
+  type: NodePort
+  selector:
+    app: tails-server
+  ports:
+    - name: tails
+      port: 6543
+      targetPort: 6543
+      nodePort: 30543
+      protocol: TCP

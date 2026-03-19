@@ -1,0 +1,259 @@
+================================================================================
+                    TruSSINet — Hyperledger Indy V3 Project Study
+                           Generated: 2026-03-17
+================================================================================
+
+PROJECT OVERVIEW
+----------------
+Name:        TruSSINet (Trusted Self-Sovereign Identity Network)
+Developer:   Vineet Sen (Blockchain Developer)
+Tech Stack:  Hyperledger Indy 1.2.0 + ACA-Py 0.12-LTS + PostgreSQL 14 + Docker Compose
+Purpose:     Production-ready Self-Sovereign Identity (SSI) implementation providing
+             a complete decentralized identity network with validator nodes,
+             credential issuance/verification agents, and a ledger browser interface.
+
+
+================================================================================
+TOP-LEVEL DIRECTORY STRUCTURE
+================================================================================
+
+/home/adengre/hyperledger-indy-v3/
+├── agents/                    # ACA-Py Agent implementations (Issuer, Holder, Verifier)
+├── config/                    # Indy node configuration files
+├── images/                    # Third-party images (VON Network ledger explorer)
+├── data/                      # Runtime data (auto-generated, gitignored)
+├── .env.example               # Environment configuration template
+├── .env                       # Actual configuration (gitignored, secrets)
+├── .gitignore                 # Git ignore patterns
+├── docker-compose.yml         # Main orchestration file (415 lines)
+├── network.sh                 # Network lifecycle management script
+├── setup.sh                   # One-time initialization script
+├── register_endorser.sh       # DID registration utility
+├── register_trusty.sh         # Trustee CLI setup utility
+├── restartContainer.sh        # Container restart utility
+└── README.md                  # Comprehensive documentation (13KB)
+
+
+================================================================================
+AGENTS — ACA-Py AGENT IMPLEMENTATIONS
+================================================================================
+
+agents/aca-py/
+├── issuer/
+│   ├── issuer-agent.yml       # Docker Compose config (port 8030 inbound, 8031 admin)
+│   ├── Dockerfile             # Base: ghcr.io/openwallet-foundation/aries-cloudagent-python:py3.9-indy-1.16.0-0.12-lts
+│   └── start.sh               # ACA-Py startup with multitenant + Tails integration
+├── holder/
+│   ├── holder-agent.yml       # Docker Compose config (port 8040 inbound, 8041 admin)
+│   ├── Dockerfile             # Same base image as issuer
+│   └── start.sh               # ACA-Py startup with multitenant + auto-store credentials
+└── verifier/
+    ├── verifier-agent.yml     # Docker Compose config (port 8050 inbound, 8051 admin)
+    ├── Dockerfile             # Same base image
+    └── start.sh               # Simplified startup (no revocation, no multitenant)
+
+ISSUER AGENT FEATURES:
+  - Multitenant support
+  - PostgreSQL backend (Askar wallet)
+  - Tails server integration for credential revocation
+  - Admin API on port 8031
+
+HOLDER AGENT FEATURES:
+  - Multitenant support
+  - Auto-store received credentials
+  - Admin API on port 8041
+
+VERIFIER AGENT FEATURES:
+  - Proof verification and request handling
+  - Admin API on port 8051
+
+
+================================================================================
+NETWORK ARCHITECTURE
+================================================================================
+
+Docker Network: trussinet_indy_net (172.50.0.0/16 bridge)
+
+INDY VALIDATOR NODES (BFT Consensus, f=1 — tolerates 1 faulty node):
+  node1   172.50.0.11   Node port: 9701   Client port: 9801
+  node2   172.50.0.12   Node port: 9702   Client port: 9802
+  node3   172.50.0.13   Node port: 9703   Client port: 9803
+  node4   172.50.0.14   Node port: 9704   Client port: 9804
+
+INFRASTRUCTURE SERVICES:
+  PostgreSQL       172.50.0.60   Port: 5432    Wallet data storage
+  Ledger Explorer  172.50.0.70   Port: 9000    VON Network browser UI
+  PgAdmin          172.50.0.61   Port: 5050    Database management UI
+  Indy CLI         172.50.0.50   —             Manual ledger operations
+
+ACA-Py AGENTS:
+  Issuer Agent     —             Ports: 8030 (inbound), 8031 (admin)
+  Holder Agent     —             Ports: 8040 (inbound), 8041 (admin)
+  Verifier Agent   —             Ports: 8050 (inbound), 8051 (admin)
+  Tails Server     —             Port:  6543   Credential revocation
+
+
+================================================================================
+KEY CONFIGURATION FILES
+================================================================================
+
+docker-compose.yml (415 lines)
+  - 4 Indy validator nodes with self-healing entrypoints
+  - Key generation from seeds (e.g., "000000000000000000000000000node1")
+  - PostgreSQL persistent data storage
+  - VON Network ledger browser
+  - Full health checks and auto-restart policies
+
+config/indy_config.py
+  - Network name: indy4
+  - Directory paths for logs, ledger, keys, genesis files
+  - Logging level: INFO (production) / DEBUG (development)
+  - Plugin system configuration
+
+.env.example (33 lines) — Environment Variables:
+  POSTGRES_USER=trueindypostgres
+  POSTGRES_PASSWORD=trueindy9095
+  POSTGRES_DB=acapy_wallet
+  ISSUER_WALLET_KEY=issuer123key
+  ISSUER_ADMIN_API_KEY=a3b7c9d2e4f6081234abcdef56789012
+  HOLDER_WALLET_KEY=holder123key
+  HOLDER_ADMIN_API_KEY=MyVeryStrongJWTSecretKey1234567890
+  HOLDER_JWT_SECRET=b3b7c9d2e4f6081234abcdef56789012
+  VERIFIER_WALLET_KEY=verifier123key
+  VERIFIER_ADMIN_API_KEY=c3b7c9d2e4f6081234abcdef56789012
+  PGADMIN_DEFAULT_EMAIL=admin@example.com
+  PGADMIN_DEFAULT_PASSWORD=truessiadmin
+  INDY_LOG_LEVEL=INFO
+
+
+================================================================================
+SHELL SCRIPTS & AUTOMATION
+================================================================================
+
+network.sh          Network lifecycle management
+  Commands:
+    up              Start all services with health checks, build tails server if needed
+    down            Clean shutdown and data cleanup
+    restart         Full restart cycle
+  Features:
+    - Environment validation before startup
+    - Sequential agent startup with delays
+    - Tails server auto-build from images/indy-tails-server/
+
+setup.sh            One-time initialization
+  - Creates data directory structure (ledger, logs, node-info)
+  - Generates node configuration JSON files
+  - Validates environment (Docker, Python, secrets)
+
+register_endorser.sh    Register endorser DIDs via Indy CLI with trustee signing
+register_trusty.sh      Automated Indy CLI setup with trustee wallet
+restartContainer.sh     Restart stopped containers utility
+
+
+================================================================================
+IMAGES — VON NETWORK LEDGER EXPLORER
+================================================================================
+
+images/von-network/
+├── Dockerfile              # Python-based web server for ledger browsing
+├── server/
+│   ├── server.py (379 lines)   # aiohttp web application, REST API, Jinja2 templating
+│   ├── anchor.py (942 lines)   # Indy ledger integration, transaction handling & parsing
+│   ├── utils.py                # Helper utilities
+│   └── synctest.py             # Synchronization testing
+├── server/static/          # Frontend assets
+│   ├── index.html              # Homepage
+│   └── ledger.html             # Ledger browser interface
+└── docs/                   # Documentation
+    ├── UsingVONNetwork.md      # Tutorial
+    ├── Indy-CLI.md             # CLI usage guide
+    ├── Troubleshooting.md      # Debugging guide
+    └── AddNewNode.md           # Cluster scaling guide
+
+
+================================================================================
+SSI DATA FLOW
+================================================================================
+
+1. ISSUER creates schema + credential definition on Indy ledger
+2. ISSUER creates revocation registry (with Tails server)
+3. ISSUER <-> HOLDER establish DIDComm connection
+4. ISSUER issues verifiable credentials to HOLDER
+5. VERIFIER sends proof request to HOLDER
+6. HOLDER presents proof
+7. VERIFIER validates proof against Indy ledger
+
+
+================================================================================
+API ENDPOINTS
+================================================================================
+
+ISSUER (localhost:8031):
+  POST /wallet/did/create              Generate DID
+  POST /wallet/did/public              Set public DID
+  POST /schemas                        Create schema
+  POST /credential-definitions         Create credential definition
+  POST /revocation/create-registry     Setup revocation registry
+  POST /connections/create-invitation  Create connection invitation
+  POST /issue-credential-2.0/send      Issue credential to holder
+
+HOLDER (localhost:8041):
+  POST /connections/receive-invitation Accept connection invitation
+  GET  /credentials                    List stored credentials
+  GET  /present-proof-2.0/records      List proof requests
+
+VERIFIER (localhost:8051):
+  POST /present-proof-2.0/send-request Request proof from holder
+  GET  /present-proof-2.0/records      List proof records
+
+LEDGER EXPLORER (localhost:9000):
+  - Browse pool, domain, config ledgers
+  - View transactions by type
+  - Search ledger contents
+
+
+================================================================================
+DEPENDENCIES
+================================================================================
+
+Core:
+  Hyperledger Indy Node    1.2.0
+  ACA-Py                   0.12-LTS
+  Indy SDK                 1.16.0
+  Python                   3.9
+  PostgreSQL               14
+  Docker / Docker Compose  v2
+
+Docker Images:
+  ghcr.io/hyperledger/indy-node-container/indy_node:1.2.0-bullseye   (Indy nodes)
+  ghcr.io/openwallet-foundation/aries-cloudagent-python:py3.9-indy-1.16.0-0.12-lts   (ACA-Py agents)
+  postgres:14                                                          (Wallet storage)
+
+
+================================================================================
+GIT HISTORY
+================================================================================
+
+4b8ab82  Issue Agent Multitanancy Impliment   2026-03-17  (latest)
+6771fa1  Initial commit                        2026-03-16
+d1fcbee  Initial commit                        2026-02-19
+d07c24b  Changes in timestamp                  2025-11-28
+246e080  First Commit                          2025-11-28
+
+Latest change: Added multitenant flags to agents/aca-py/issuer/start.sh
+
+
+================================================================================
+SECURITY NOTES
+================================================================================
+
+- .env file contains production secrets (excluded from git)
+- .gitignore excludes: data/, .env, key files, __pycache__
+- Admin API runs in insecure mode (--admin-insecure-mode) — development only
+- Node keys generated from deterministic seeds — NOT suitable for production
+- Auto-acceptance flags enabled (auto-accept-invites, auto-accept-requests)
+- Wallet storage encrypted with configurable keys per agent
+
+================================================================================
+                                   END OF STUDY
+================================================================================

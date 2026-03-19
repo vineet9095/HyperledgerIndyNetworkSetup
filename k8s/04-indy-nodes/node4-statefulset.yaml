@@ -1,0 +1,133 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: indy-node4
+  namespace: trussinet
+  labels:
+    app: indy-node
+    node: node4
+spec:
+  serviceName: indy-node4
+  replicas: 1
+  selector:
+    matchLabels:
+      app: indy-node
+      node: node4
+  template:
+    metadata:
+      labels:
+        app: indy-node
+        node: node4
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      restartPolicy: Always
+
+      volumes:
+        - name: node4-storage
+          persistentVolumeClaim:
+            claimName: node4-storage
+        - name: genesis-files
+          configMap:
+            name: genesis-files
+        - name: indy-config
+          configMap:
+            name: indy-config
+        - name: indy-log
+          emptyDir: {}
+        - name: indy-backup
+          emptyDir: {}
+        - name: indy-plugins
+          emptyDir: {}
+        - name: indy-cli
+          emptyDir: {}
+        - name: indy-node-info
+          emptyDir: {}
+
+      containers:
+        - name: indy-node4
+          image: ghcr.io/hyperledger/indy-node-container/indy_node:1.2.0-bullseye
+          imagePullPolicy: IfNotPresent
+
+          env:
+            - name: INDY_NODE_NAME
+              value: "node4"
+            - name: INDY_NODE_PORT
+              value: "9704"
+            - name: INDY_CLIENT_PORT
+              value: "9804"
+            - name: INDY_NETWORK_NAME
+              value: "indy4"
+            - name: POOL_GENESIS_PATH
+              value: "/var/lib/indy/genesis/indy4/indy4/pool_transactions_genesis"
+            - name: DOMAIN_GENESIS_PATH
+              value: "/var/lib/indy/genesis/indy4/indy4/domain_transactions_genesis"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: INDY_NODE_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: INDY_CLIENT_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: INDY_LOG_LEVEL
+              valueFrom:
+                secretKeyRef:
+                  name: trussinet-secrets
+                  key: INDY_LOG_LEVEL
+
+          volumeMounts:
+            - name: node4-storage
+              mountPath: /var/lib/indy/data
+              subPath: data
+            - name: node4-storage
+              mountPath: /var/lib/indy/keys
+              subPath: keys
+            - name: node4-storage
+              mountPath: /var/lib/indy/ledger
+              subPath: ledger
+            - name: genesis-files
+              mountPath: /var/lib/indy/genesis/indy4/indy4
+              readOnly: true
+            - name: indy-config
+              mountPath: /etc/indy
+            - name: indy-log
+              mountPath: /var/lib/indy/log
+            - name: indy-backup
+              mountPath: /var/lib/indy/backup
+            - name: indy-plugins
+              mountPath: /var/lib/indy/plugins
+            - name: indy-cli
+              mountPath: /var/lib/indy/cli
+            - name: indy-node-info
+              mountPath: /var/lib/indy/node-info
+
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo "===================================================="
+              echo " STARTING NODE node4 (Kubernetes / hostNetwork mode)"
+              echo "===================================================="
+              echo "[INFO] Host IP: ${INDY_NODE_IP}"
+
+              mkdir -p /var/lib/indy/keys/node4
+              mkdir -p /var/lib/indy/data
+              mkdir -p /var/lib/indy/log
+              mkdir -p /var/lib/indy/ledger
+              mkdir -p /var/lib/indy/backup
+              mkdir -p /var/lib/indy/plugins
+              mkdir -p /var/lib/indy/cli
+              mkdir -p /var/lib/indy/node-info/indy4
+
+              init_indy_keys \
+                --name node4 \
+                --seed "000000000000000000000000000node4" \
+                --force
+
+              exec start_indy_node \
+                node4 \
+                ${INDY_NODE_IP} 9704 \
+                ${INDY_CLIENT_IP} 9804

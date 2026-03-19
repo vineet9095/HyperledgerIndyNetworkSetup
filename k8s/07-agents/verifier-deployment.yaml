@@ -1,0 +1,144 @@
+# =============================================================================
+# Verifier Agent — ACA-Py
+# Build with:  eval $(minikube docker-env)
+#              cd agents/aca-py/verifier
+#              docker build -t verifier-agent .
+# =============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: verifier-agent
+  namespace: trussinet
+  labels:
+    app: verifier-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: verifier-agent
+  template:
+    metadata:
+      labels:
+        app: verifier-agent
+    spec:
+      restartPolicy: Always
+
+      volumes:
+        - name: genesis-files
+          configMap:
+            name: genesis-files
+
+      initContainers:
+        - name: wait-for-postgres
+          image: busybox:1.36
+          command:
+            - /bin/sh
+            - -c
+            - |
+              until nc -z postgres 5432; do sleep 3; done
+              echo "PostgreSQL ready."
+
+      containers:
+        - name: verifier-agent
+          image: verifier-agent
+          imagePullPolicy: Never
+
+          command: ["aca-py"]
+          args:
+            - start
+            - --inbound-transport
+            - http
+            - "0.0.0.0"
+            - "$(VERIFIER_INBOUND_PORT)"
+            - --outbound-transport
+            - "$(OUTBOUND_TRANSPORT)"
+            - --admin
+            - "0.0.0.0"
+            - "$(VERIFIER_ADMIN_PORT)"
+            - --admin-insecure-mode
+            - --genesis-file
+            - "$(GENESIS_FILE)"
+            - --wallet-type
+            - "$(WALLET_TYPE)"
+            - --wallet-name
+            - "$(VERIFIER_WALLET_NAME)"
+            - --wallet-key
+            - "$(VERIFIER_WALLET_KEY)"
+            - --wallet-storage-type
+            - "$(WALLET_STORAGE_TYPE)"
+            - --wallet-storage-config
+            - '{"url":"$(POSTGRES_HOST)","max_connections":$(POSTGRES_MAX_CONNECTIONS)}'
+            - --wallet-storage-creds
+            - '{"account":"$(POSTGRES_USER)","password":"$(POSTGRES_PASSWORD)","admin_account":"$(POSTGRES_USER)","admin_password":"$(POSTGRES_PASSWORD)"}'
+            - --auto-provision
+            - --endpoint
+            - "$(VERIFIER_ENDPOINT)"
+            - --log-level
+            - "$(LOG_LEVEL)"
+            - --auto-accept-invites
+            - --auto-accept-requests
+
+          env:
+            # ── Secrets ─────────────────────────────────────────────────────
+            - name: VERIFIER_WALLET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: trussinet-secrets
+                  key: VERIFIER_WALLET_KEY
+            - name: VERIFIER_ADMIN_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: trussinet-secrets
+                  key: VERIFIER_ADMIN_API_KEY
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: trussinet-secrets
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: trussinet-secrets
+                  key: POSTGRES_PASSWORD
+            # ── Configurable — edit these values, then kubectl apply ─────────
+            - name: VERIFIER_INBOUND_PORT
+              value: "8050"
+            - name: VERIFIER_ADMIN_PORT
+              value: "8051"
+            - name: OUTBOUND_TRANSPORT
+              value: "http"
+            - name: GENESIS_FILE
+              value: "/home/indy/genesis/pool_transactions_genesis"
+            - name: WALLET_TYPE
+              value: "askar"
+            - name: VERIFIER_WALLET_NAME
+              value: "verifier_wallet"
+            - name: WALLET_STORAGE_TYPE
+              value: "postgres_storage"
+            - name: POSTGRES_HOST
+              value: "postgres:5432"
+            - name: POSTGRES_MAX_CONNECTIONS
+              value: "5"
+            - name: VERIFIER_ENDPOINT
+              value: "http://verifier-agent:8050"
+            - name: LOG_LEVEL
+              value: "INFO"
+
+          ports:
+            - containerPort: 8050
+              name: inbound
+            - containerPort: 8051
+              name: admin
+
+          volumeMounts:
+            - name: genesis-files
+              mountPath: /home/indy/genesis
+              readOnly: true
+
+          readinessProbe:
+            httpGet:
+              path: /status/ready
+              port: 8051
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 5

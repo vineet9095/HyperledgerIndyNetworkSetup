@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "dids": [
+    {
+      "did": "GrE28d37gFqLshqw2YKPCY5g4X362kgaQ7FUYPpSAFJL",
+      "seed": "000000000000000000000000000node1",
+      "verkey": "CYM1dgJMTcrk27xs3fRzwjUDBviMnKapuwYuRnWai7jU"
+    }
+  ]
+}

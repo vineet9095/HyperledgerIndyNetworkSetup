@@ -26,4 +26,3 @@ aca-py start \
   --auto-accept-requests
 
   # --admin-api-key "${VERIFIER_ADMIN_API_KEY}" \ Replace Of --admin-insecure-mode
-

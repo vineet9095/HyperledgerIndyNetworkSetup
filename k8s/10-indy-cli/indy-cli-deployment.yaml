@@ -1,0 +1,45 @@
+# =============================================================================
+# Indy CLI — Manual ledger operations
+# Usage: kubectl exec -it -n trussinet deploy/indy-cli -- bash
+# =============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: indy-cli
+  namespace: trussinet
+  labels:
+    app: indy-cli
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: indy-cli
+  template:
+    metadata:
+      labels:
+        app: indy-cli
+    spec:
+      restartPolicy: Always
+
+      volumes:
+        - name: genesis-files
+          configMap:
+            name: genesis-files
+
+      containers:
+        - name: indy-cli
+          image: jonstjohn/indy-cli
+          imagePullPolicy: IfNotPresent
+
+          command:
+            - /bin/bash
+            - -c
+            - |
+              echo "Indy CLI ready."
+              echo "Usage: kubectl exec -it -n trussinet deploy/indy-cli -- bash"
+              sleep infinity
+
+          volumeMounts:
+            - name: genesis-files
+              mountPath: /var/lib/indy/genesis/indy4
+              readOnly: true

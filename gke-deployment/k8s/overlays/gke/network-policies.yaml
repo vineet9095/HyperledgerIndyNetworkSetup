@@ -1,0 +1,127 @@
+# PostgreSQL — only accept connections from pods with role=agent
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-policy
+  namespace: trussinet
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              role: agent
+      ports:
+        - port: 5432
+          protocol: TCP
+  egress: []
+---
+# Tails Server — only accept from agents
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tails-server-policy
+  namespace: trussinet
+spec:
+  podSelector:
+    matchLabels:
+      app: tails-server
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              role: agent
+      ports:
+        - port: 6543
+          protocol: TCP
+---
+# Agents — accept from ingress only, reach postgres/tails/indy+internet for outbound
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-policy
+  namespace: trussinet
+spec:
+  podSelector:
+    matchLabels:
+      role: agent
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - port: 8030
+        - port: 8031
+        - port: 8040
+        - port: 8041
+        - port: 8050
+        - port: 8051
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: postgres
+      ports:
+        - port: 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app: tails-server
+      ports:
+        - port: 6543
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0      # ACA-Py needs internet (ledger, DID resolution)
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+    - ports:                      # DNS
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+# Indy nodes — accept from internet (clients), allow inter-node
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: indy-node-policy
+  namespace: trussinet
+spec:
+  podSelector:
+    matchLabels:
+      role: indy-node
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - port: 9701
+        - port: 9702
+        - port: 9703
+        - port: 9704
+        - port: 9801
+        - port: 9802
+        - port: 9803
+        - port: 9804
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              role: indy-node
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP

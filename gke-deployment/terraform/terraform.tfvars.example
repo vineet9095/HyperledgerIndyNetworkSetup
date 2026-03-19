@@ -1,0 +1,13 @@
+# Copy this file to terraform.tfvars and fill in your values
+# NEVER commit terraform.tfvars — it is gitignored
+
+project_id   = "your-gcp-project-id"
+region       = "asia-south1"
+zone         = "asia-south1-a"
+cluster_name = "trussinet-cluster"
+
+indy_node_count = 4
+
+system_node_machine_type = "e2-standard-2"
+indy_node_machine_type   = "e2-standard-4"
+app_node_machine_type    = "e2-standard-2"

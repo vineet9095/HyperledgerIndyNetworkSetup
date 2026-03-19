@@ -1,0 +1,74 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: trussinet
+
+# Reference the existing base manifests from the parent project
+resources:
+  - ../../../../k8s/00-namespace.yaml
+  - ../../../../k8s/02-configmaps
+  - ../../../../k8s/03-storage
+  - ../../../../k8s/04-indy-nodes
+  - ../../../../k8s/05-postgres
+  - ../../../../k8s/06-tails-server
+  - ../../../../k8s/07-agents
+  - ../../../../k8s/08-ledger-explorer
+  - ../../../../k8s/09-pgadmin
+  - ../../../../k8s/10-indy-cli
+  # GKE-specific additions
+  - 01-external-secrets.yaml
+  - 03-storage/storageclass.yaml
+  - 04-indy-nodes/loadbalancer-services.yaml
+  - network-policies.yaml
+  - 10-ingress.yaml
+
+# Replace all secret references to use ExternalSecret-managed secret name
+secretGenerator: []
+
+# Image tags are set by the pipeline via: kustomize edit set image
+images:
+  - name: issuer-agent
+    newName: REGISTRY/issuer-agent
+    newTag: latest
+  - name: holder-agent
+    newName: REGISTRY/holder-agent
+    newTag: latest
+  - name: verifier-agent
+    newName: REGISTRY/verifier-agent
+    newTag: latest
+  - name: tails-server
+    newName: REGISTRY/tails-server
+    newTag: latest
+  - name: von-network-explorer
+    newName: REGISTRY/von-network-explorer
+    newTag: latest
+
+# Patch all PVCs to use the GKE SSD storage class
+patches:
+  - target:
+      kind: PersistentVolumeClaim
+      namespace: trussinet
+    patch: |-
+      - op: replace
+        path: /spec/storageClassName
+        value: trussinet-ssd
+  # Remove hostNetwork from Indy node StatefulSets (GKE uses LB services instead)
+  - target:
+      kind: StatefulSet
+      labelSelector: "role=indy-node"
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/hostNetwork
+  # Set serviceAccountName on all pods for Workload Identity
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/serviceAccountName
+        value: trussinet-sa
+  - target:
+      kind: StatefulSet
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/serviceAccountName
+        value: trussinet-sa

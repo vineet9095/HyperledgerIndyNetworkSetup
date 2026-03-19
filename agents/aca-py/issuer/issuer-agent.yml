@@ -16,7 +16,7 @@ services:
       - ../../../data/genesis/indy4:/home/indy/genesis
     entrypoint: ["/bin/sh", "/home/indy/start.sh"]
     networks:
-      - trussinet_indy_net
+      - hyperledger-indy-v3_indy_net
 
 
   tails-server:
@@ -34,9 +34,9 @@ services:
     ports:
       - "6543:6543"
     networks:
-      - trussinet_indy_net
+      - hyperledger-indy-v3_indy_net
 
 
 networks:
-  trussinet_indy_net:
+  hyperledger-indy-v3_indy_net:
     external: true
