@@ -5,7 +5,7 @@ CONTAINER_NAME="indy_cli"
 
 # Check if the container is running
 if ! docker ps --format '{{.Names}}' | grep -q "^$CONTAINER_NAME\$"; then
-    echo "Container '$CONTAINER_NAME' is not running. Please start it first."
+    echo "Container '$CONTAINER_NAME' is not running. Please start the network first."
     exit 1
 fi
 
