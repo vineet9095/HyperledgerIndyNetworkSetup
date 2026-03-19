@@ -42,9 +42,52 @@ spec:
         - name: holder-agent
           image: holder-agent
           imagePullPolicy: Never
-          command: ["/bin/sh", "/home/indy/start.sh"]
+
+          command: ["aca-py"]
+          args:
+            - start
+            - --inbound-transport
+            - http
+            - "0.0.0.0"
+            - "$(HOLDER_INBOUND_PORT)"
+            - --outbound-transport
+            - "$(OUTBOUND_TRANSPORT)"
+            - --admin
+            - "0.0.0.0"
+            - "$(HOLDER_ADMIN_PORT)"
+            - --admin-insecure-mode
+            - --genesis-file
+            - "$(GENESIS_FILE)"
+            - --wallet-type
+            - "$(WALLET_TYPE)"
+            - --wallet-name
+            - "$(HOLDER_WALLET_NAME)"
+            - --wallet-key
+            - "$(HOLDER_WALLET_KEY)"
+            - --wallet-storage-type
+            - "$(WALLET_STORAGE_TYPE)"
+            - --wallet-storage-config
+            - '{"url":"$(POSTGRES_HOST)","max_connections":$(POSTGRES_MAX_CONNECTIONS)}'
+            - --wallet-storage-creds
+            - '{"account":"$(POSTGRES_USER)","password":"$(POSTGRES_PASSWORD)","admin_account":"$(POSTGRES_USER)","admin_password":"$(POSTGRES_PASSWORD)"}'
+            - --auto-provision
+            - --endpoint
+            - "$(HOLDER_ENDPOINT)"
+            - --multitenant
+            - --multitenant-admin
+            - --jwt-secret
+            - "$(HOLDER_JWT_SECRET)"
+            - --log-level
+            - "$(LOG_LEVEL)"
+            - --auto-accept-invites
+            - --auto-accept-requests
+            - --auto-ping-connection
+            - --auto-respond-credential-offer
+            - --auto-respond-credential-request
+            - --auto-store-credential
 
           env:
+            # ── Secrets ─────────────────────────────────────────────────────
             - name: HOLDER_WALLET_KEY
               valueFrom:
                 secretKeyRef:
@@ -70,6 +113,29 @@ spec:
                 secretKeyRef:
                   name: trussinet-secrets
                   key: POSTGRES_PASSWORD
+            # ── Configurable — edit these values, then kubectl apply ─────────
+            - name: HOLDER_INBOUND_PORT
+              value: "8040"
+            - name: HOLDER_ADMIN_PORT
+              value: "8041"
+            - name: OUTBOUND_TRANSPORT
+              value: "http"
+            - name: GENESIS_FILE
+              value: "/home/indy/genesis/pool_transactions_genesis"
+            - name: WALLET_TYPE
+              value: "askar"
+            - name: HOLDER_WALLET_NAME
+              value: "holder_wallet"
+            - name: WALLET_STORAGE_TYPE
+              value: "postgres_storage"
+            - name: POSTGRES_HOST
+              value: "postgres:5432"
+            - name: POSTGRES_MAX_CONNECTIONS
+              value: "5"
+            - name: HOLDER_ENDPOINT
+              value: "http://holder-agent:8040"
+            - name: LOG_LEVEL
+              value: "INFO"
 
           ports:
             - containerPort: 8040

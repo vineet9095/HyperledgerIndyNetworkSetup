@@ -1,0 +1,55 @@
+# Kubernetes Job — registers the endorser DID on the Indy ledger.
+# Idempotent: safe to re-run. Runs once after Indy nodes are healthy.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: register-endorser
+  namespace: trussinet
+  labels:
+    app: register-endorser
+spec:
+  ttlSecondsAfterFinished: 300   # auto-delete job 5 min after completion
+  backoffLimit: 3
+  template:
+    spec:
+      serviceAccountName: trussinet-sa
+      restartPolicy: OnFailure
+      initContainers:
+        - name: wait-for-indy
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for Indy node 1 client port..."
+              until nc -z indy-node-1 9801; do
+                echo "Not ready yet, sleeping 5s..."
+                sleep 5
+              done
+              echo "Indy node is reachable."
+      containers:
+        - name: register-endorser
+          image: jonstjohn/indy-cli:latest
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              echo "Registering endorser DID..."
+              # Source the registration script from the project
+              bash /scripts/register_endorser.sh
+          envFrom:
+            - secretRef:
+                name: trussinet-secrets
+          volumeMounts:
+            - name: genesis
+              mountPath: /var/lib/indy/genesis
+            - name: scripts
+              mountPath: /scripts
+      volumes:
+        - name: genesis
+          configMap:
+            name: genesis-files
+        - name: scripts
+          configMap:
+            name: registration-scripts

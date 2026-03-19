@@ -1,0 +1,13 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: trussinet-ssd
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "false"
+provisioner: pd.csi.storage.gke.io
+parameters:
+  type: pd-ssd
+  replication-type: none
+reclaimPolicy: Retain          # IMPORTANT: data survives PVC deletion
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true

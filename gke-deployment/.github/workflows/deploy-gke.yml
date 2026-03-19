@@ -1,0 +1,321 @@
+name: Deploy to GKE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      skip_build:
+        description: 'Skip Docker image builds'
+        type: boolean
+        default: false
+      skip_terraform:
+        description: 'Skip Terraform (infra already provisioned)'
+        type: boolean
+        default: false
+
+env:
+  PROJECT_ID:   ${{ secrets.GCP_PROJECT_ID }}
+  REGION:       ${{ secrets.GCP_REGION }}
+  ZONE:         ${{ secrets.GCP_ZONE }}
+  CLUSTER_NAME: ${{ secrets.GKE_CLUSTER_NAME }}
+  IMAGE_TAG:    ${{ github.sha }}
+
+jobs:
+  # ──────────────────────────────────────────────────
+  # 1. Terraform — provision or update GCP infrastructure
+  # ──────────────────────────────────────────────────
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    if: ${{ github.event.inputs.skip_terraform != 'true' }}
+    outputs:
+      indy_ips:    ${{ steps.outputs.outputs.indy_ips }}
+      ingress_ip:  ${{ steps.outputs.outputs.ingress_ip }}
+      registry:    ${{ steps.outputs.outputs.registry }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.6.6"
+
+      - name: Terraform Init
+        working-directory: gke-deployment/terraform
+        run: terraform init
+
+      - name: Terraform Validate
+        working-directory: gke-deployment/terraform
+        run: terraform validate
+
+      - name: Terraform Plan
+        working-directory: gke-deployment/terraform
+        run: |
+          terraform plan \
+            -var="project_id=$PROJECT_ID" \
+            -var="region=$REGION" \
+            -var="zone=$ZONE" \
+            -out=tfplan
+
+      - name: Terraform Apply
+        working-directory: gke-deployment/terraform
+        run: terraform apply tfplan
+
+      - name: Read Outputs
+        id: outputs
+        working-directory: gke-deployment/terraform
+        run: |
+          echo "indy_ips=$(terraform output -json indy_node_ips)" >> $GITHUB_OUTPUT
+          echo "ingress_ip=$(terraform output -raw ingress_ip)" >> $GITHUB_OUTPUT
+          echo "registry=$(terraform output -raw artifact_registry)" >> $GITHUB_OUTPUT
+
+  # ──────────────────────────────────────────────────
+  # 2. Build — build + push Docker images to Artifact Registry
+  # ──────────────────────────────────────────────────
+  build:
+    name: Build Images
+    runs-on: ubuntu-latest
+    needs: terraform
+    if: ${{ github.event.inputs.skip_build != 'true' }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: issuer-agent
+            context: agents/aca-py/issuer
+            dockerfile: agents/aca-py/issuer/Dockerfile
+          - name: holder-agent
+            context: agents/aca-py/holder
+            dockerfile: agents/aca-py/holder/Dockerfile
+          - name: verifier-agent
+            context: agents/aca-py/verifier
+            dockerfile: agents/aca-py/verifier/Dockerfile
+          - name: tails-server
+            context: images/indy-tails-server
+            dockerfile: images/indy-tails-server/docker/Dockerfile.tails-server
+          - name: von-network-explorer
+            context: images/von-network
+            dockerfile: images/von-network/Dockerfile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and Push
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ${{ needs.terraform.outputs.registry }}/${{ matrix.name }}:${{ env.IMAGE_TAG }}
+            ${{ needs.terraform.outputs.registry }}/${{ matrix.name }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,scope=${{ matrix.name }},mode=max
+
+      - name: Scan image for vulnerabilities
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: "${{ needs.terraform.outputs.registry }}/${{ matrix.name }}:${{ env.IMAGE_TAG }}"
+          format: table
+          severity: CRITICAL,HIGH
+          exit-code: 0    # warn only — change to 1 to block on HIGH+
+
+  # ──────────────────────────────────────────────────
+  # 3. Genesis — generate Indy genesis files with static IPs
+  # ──────────────────────────────────────────────────
+  genesis:
+    name: Generate Genesis Files
+    runs-on: ubuntu-latest
+    needs: terraform
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Get GKE Credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.CLUSTER_NAME }}
+          location:     ${{ env.ZONE }}
+
+      - name: Generate Genesis Files
+        run: |
+          INDY_IPS='${{ needs.terraform.outputs.indy_ips }}'
+          IP1=$(echo "$INDY_IPS" | jq -r '.[0]')
+          IP2=$(echo "$INDY_IPS" | jq -r '.[1]')
+          IP3=$(echo "$INDY_IPS" | jq -r '.[2]')
+          IP4=$(echo "$INDY_IPS" | jq -r '.[3]')
+
+          chmod +x gke-deployment/k8s/scripts/generate-genesis-gke.sh
+          bash gke-deployment/k8s/scripts/generate-genesis-gke.sh "$IP1" "$IP2" "$IP3" "$IP4"
+
+      - name: Create/Update Genesis ConfigMap
+        run: |
+          kubectl apply -f gke-deployment/k8s/base/00-namespace.yaml
+          kubectl create configmap genesis-files \
+            --from-file=gke-deployment/k8s/.genesis-gke/ \
+            -n trussinet \
+            --dry-run=client -o yaml | kubectl apply -f -
+
+  # ──────────────────────────────────────────────────
+  # 4. Deploy — apply all K8s manifests in correct order
+  # ──────────────────────────────────────────────────
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    needs: [terraform, build, genesis]
+    environment: production    # requires manual approval in GitHub Environments
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Get GKE Credentials
+        uses: google-github-actions/get-gke-credentials@v2
+        with:
+          cluster_name: ${{ env.CLUSTER_NAME }}
+          location:     ${{ env.ZONE }}
+
+      - name: Install External Secrets Operator
+        run: |
+          helm repo add external-secrets https://charts.external-secrets.io --force-update
+          helm upgrade --install external-secrets \
+            external-secrets/external-secrets \
+            -n external-secrets-system \
+            --create-namespace \
+            --wait --timeout 5m
+
+      - name: Patch ExternalSecret with project/cluster info
+        run: |
+          sed -i \
+            -e "s/PROJECT_ID/$PROJECT_ID/g" \
+            -e "s/CLUSTER_ZONE/$ZONE/g" \
+            -e "s/CLUSTER_NAME/$CLUSTER_NAME/g" \
+            gke-deployment/k8s/overlays/gke/01-external-secrets.yaml
+
+      - name: Patch namespace SA annotation with project ID
+        run: |
+          sed -i "s/PROJECT_ID/$PROJECT_ID/g" \
+            gke-deployment/k8s/base/00-namespace.yaml
+
+      - name: Patch LoadBalancer IPs with Terraform static IPs
+        run: |
+          INDY_IPS='${{ needs.terraform.outputs.indy_ips }}'
+          IP1=$(echo "$INDY_IPS" | jq -r '.[0]')
+          IP2=$(echo "$INDY_IPS" | jq -r '.[1]')
+          IP3=$(echo "$INDY_IPS" | jq -r '.[2]')
+          IP4=$(echo "$INDY_IPS" | jq -r '.[3]')
+
+          sed -i \
+            -e "s/NODE1_IP/$IP1/g" \
+            -e "s/NODE2_IP/$IP2/g" \
+            -e "s/NODE3_IP/$IP3/g" \
+            -e "s/NODE4_IP/$IP4/g" \
+            gke-deployment/k8s/overlays/gke/04-indy-nodes/loadbalancer-services.yaml
+
+      - name: Set image tags in Kustomize
+        working-directory: gke-deployment/k8s/overlays/gke
+        run: |
+          REGISTRY="${{ needs.terraform.outputs.registry }}"
+          TAG="${{ env.IMAGE_TAG }}"
+          kustomize edit set image \
+            issuer-agent=$REGISTRY/issuer-agent:$TAG \
+            holder-agent=$REGISTRY/holder-agent:$TAG \
+            verifier-agent=$REGISTRY/verifier-agent:$TAG \
+            tails-server=$REGISTRY/tails-server:$TAG \
+            von-network-explorer=$REGISTRY/von-network-explorer:$TAG
+
+      - name: Deploy — Namespace + RBAC
+        run: kubectl apply -f gke-deployment/k8s/base/00-namespace.yaml
+
+      - name: Deploy — ExternalSecrets (sync from GCP SM)
+        run: |
+          kubectl apply -f gke-deployment/k8s/overlays/gke/01-external-secrets.yaml
+          echo "Waiting for secret sync..."
+          kubectl wait externalsecret/trussinet-secrets \
+            -n trussinet \
+            --for=condition=Ready \
+            --timeout=120s
+
+      - name: Deploy — StorageClass
+        run: kubectl apply -f gke-deployment/k8s/overlays/gke/03-storage/storageclass.yaml
+
+      - name: Deploy — Indy Nodes
+        run: |
+          kustomize build gke-deployment/k8s/overlays/gke | \
+            kubectl apply -f - --selector='role=indy-node'
+
+          for i in 1 2 3 4; do
+            kubectl rollout status statefulset/indy-node-$i \
+              -n trussinet --timeout=300s
+          done
+
+      - name: Deploy — PostgreSQL
+        run: |
+          kustomize build gke-deployment/k8s/overlays/gke | \
+            kubectl apply -f - --selector='app=postgres'
+          kubectl rollout status statefulset/postgres -n trussinet --timeout=120s
+
+      - name: Deploy — Tails Server
+        run: |
+          kustomize build gke-deployment/k8s/overlays/gke | \
+            kubectl apply -f - --selector='app=tails-server'
+          kubectl rollout status deployment/tails-server -n trussinet --timeout=120s
+
+      - name: Deploy — ACA-Py Agents
+        run: |
+          kustomize build gke-deployment/k8s/overlays/gke | \
+            kubectl apply -f - --selector='role=agent'
+          for agent in issuer-agent holder-agent verifier-agent; do
+            kubectl rollout status deployment/$agent -n trussinet --timeout=120s
+          done
+
+      - name: Deploy — Explorer + PgAdmin + Ingress
+        run: |
+          kustomize build gke-deployment/k8s/overlays/gke | \
+            kubectl apply -f - --selector='app in (ledger-explorer, pgadmin)'
+          kubectl apply -f gke-deployment/k8s/overlays/gke/10-ingress.yaml
+          kubectl apply -f gke-deployment/k8s/overlays/gke/network-policies.yaml
+
+      - name: Register Endorser DID (idempotent)
+        run: |
+          kubectl apply -f gke-deployment/k8s/scripts/register-endorser-job.yaml
+          kubectl wait job/register-endorser \
+            -n trussinet \
+            --for=condition=Complete \
+            --timeout=120s || true
+
+      - name: Smoke Test
+        run: |
+          INGRESS_IP="${{ needs.terraform.outputs.ingress_ip }}"
+          echo "Ingress IP: $INGRESS_IP"
+          kubectl get pods -n trussinet
+          kubectl get ingress -n trussinet
+
+      - name: Notify on failure
+        if: failure()
+        run: |
+          echo "::error::GKE deployment failed on commit ${{ github.sha }}"
+          echo "Run: kubectl get pods -n trussinet to investigate"

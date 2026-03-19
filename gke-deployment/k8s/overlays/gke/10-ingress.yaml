@@ -1,0 +1,67 @@
+# GKE Ingress with global static IP + managed TLS via Google-managed certificate
+# Replace hosts with your actual domain names
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: trussinet-ingress
+  namespace: trussinet
+  annotations:
+    kubernetes.io/ingress.class: "gce"
+    kubernetes.io/ingress.global-static-ip-name: "trussinet-ingress-ip"
+    networking.gke.io/managed-certificates: "trussinet-cert"
+    kubernetes.io/ingress.allow-http: "false"
+spec:
+  rules:
+    - host: explorer.trussinet.example.com     # change to your domain
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ledger-explorer
+                port:
+                  number: 9000
+    - host: issuer.trussinet.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: issuer-agent
+                port:
+                  number: 8031
+    - host: holder.trussinet.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: holder-agent
+                port:
+                  number: 8041
+    - host: verifier.trussinet.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: verifier-agent
+                port:
+                  number: 8051
+---
+# Google-managed TLS certificate (auto-renewed)
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: trussinet-cert
+  namespace: trussinet
+spec:
+  domains:
+    - explorer.trussinet.example.com    # change to your domain
+    - issuer.trussinet.example.com
+    - holder.trussinet.example.com
+    - verifier.trussinet.example.com

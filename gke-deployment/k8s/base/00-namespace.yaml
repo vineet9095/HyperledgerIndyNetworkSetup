@@ -1,0 +1,46 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: trussinet
+  labels:
+    name: trussinet
+    project: trussinet
+---
+# Kubernetes ServiceAccount linked to GCP SA via Workload Identity
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: trussinet-sa
+  namespace: trussinet
+  annotations:
+    iam.gke.io/gcp-service-account: "trussinet-wi@PROJECT_ID.iam.gserviceaccount.com"
+  labels:
+    project: trussinet
+---
+# RBAC — minimal permissions, no cluster-admin
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: trussinet-role
+  namespace: trussinet
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "endpoints", "configmaps"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: trussinet-rolebinding
+  namespace: trussinet
+subjects:
+  - kind: ServiceAccount
+    name: trussinet-sa
+    namespace: trussinet
+roleRef:
+  kind: Role
+  name: trussinet-role
+  apiGroup: rbac.authorization.k8s.io
