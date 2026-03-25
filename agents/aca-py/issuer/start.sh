@@ -30,6 +30,7 @@ aca-py start \
   --auto-accept-invites \
   --auto-accept-requests \
   --auto-respond-credential-request \
-  --auto-store-credential
+  --auto-store-credential \
+  --emit-new-didcomm-mime-type
 
   # --admin-api-key "${ISSUER_ADMIN_API_KEY}" \ Replace Of --admin-insecure-mode

@@ -1,4 +1,4 @@
-FROM ghcr.io/openwallet-foundation/aries-cloudagent-python:py3.9-indy-1.16.0-0.12-lts
+FROM ghcr.io/openwallet-foundation/acapy-agent:py3.12-1.2-lts
 
 # ACA-Py Issuer Agent Dockerfile
 
@@ -9,6 +9,9 @@ RUN apt-get update && apt-get install -y curl nano && apt-get clean
 
 # IMPORTANT: install postgres support
 RUN pip install aries-askar[postgres]
+
+# BBS+ signatures for W3C VC selective disclosure + ZKP
+RUN pip install 'aries-cloudagent[bbs]' pyld aiohttp
 
 # Working directory
 WORKDIR /home/indy

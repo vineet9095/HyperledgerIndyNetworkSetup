@@ -23,6 +23,7 @@ aca-py start \
   --endpoint http://verifier-agent:8050 \
   --log-level INFO \
   --auto-accept-invites \
-  --auto-accept-requests
+  --auto-accept-requests \
+  --emit-new-didcomm-mime-type
 
   # --admin-api-key "${VERIFIER_ADMIN_API_KEY}" \ Replace Of --admin-insecure-mode

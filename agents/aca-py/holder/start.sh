@@ -31,8 +31,8 @@ aca-py start \
   --auto-ping-connection \
   --auto-respond-credential-offer \
   --auto-respond-credential-request \
-  --auto-store-credential
-
+  --auto-store-credential \
+  --emit-new-didcomm-mime-type
 
   # --admin-api-key "${HOLDER_ADMIN_API_KEY}" \
   # --admin-insecure-mode \ Replace Of -admin-api-key

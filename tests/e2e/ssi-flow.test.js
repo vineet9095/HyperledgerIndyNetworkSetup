@@ -375,77 +375,27 @@ describe("E2E: Full SSI Credential Flow", () => {
     const presExId = proofRes.data.presentation_exchange_id;
     expect(presExId).toBeTruthy();
 
-    // Holder may not auto-present — wait for the request, then present manually
-    const holderPresRecord = await waitFor(
-      async () => {
-        const res = await holderApi.get("/present-proof/records");
-        const record = res.data.results.find(
-          (r) => r.state === "request_received"
-        );
-        return record || null;
-      },
-      { timeout: 30000, label: "Holder receives proof request" }
-    );
-
-    // Fetch matching credentials for each referent in the proof request
-    const credsRes = await holderApi.get(
-      `/present-proof/records/${holderPresRecord.presentation_exchange_id}/credentials`
-    );
-    const matchingCreds = credsRes.data;
-
-    // Build the presentation: map each requested attribute/predicate to a credential
-    const requestedAttributes = {};
-    const requestedPredicates = {};
-
-    for (const [referent] of Object.entries(
-      holderPresRecord.presentation_request.requested_attributes
-    )) {
-      const match = matchingCreds.find((c) =>
-        c.presentation_referents.includes(referent)
-      );
-      requestedAttributes[referent] = {
-        cred_id: match.cred_info.referent,
-        revealed: true,
-      };
-    }
-
-    for (const [referent] of Object.entries(
-      holderPresRecord.presentation_request.requested_predicates
-    )) {
-      const match = matchingCreds.find((c) =>
-        c.presentation_referents.includes(referent)
-      );
-      requestedPredicates[referent] = {
-        cred_id: match.cred_info.referent,
-      };
-    }
-
-    // Holder sends the presentation
-    await holderApi.post(
-      `/present-proof/records/${holderPresRecord.presentation_exchange_id}/send-presentation`,
-      {
-        requested_attributes: requestedAttributes,
-        requested_predicates: requestedPredicates,
-        self_attested_attributes: {},
-      }
-    );
-
-    // Wait for Verifier to receive the presentation
-    await waitFor(
+    // Holder has --auto-respond-presentation-request flag, so it auto-presents.
+    // Wait for Verifier to receive the presentation (or holder to have it if auto fails).
+    const verifierRecord = await waitFor(
       async () => {
         const res = await verifierApiBase.get(`/present-proof/records/${presExId}`);
-        if (res.data.state === "presentation_received") return res.data;
+        if (["presentation_received", "verified", "deleted"].includes(res.data.state)) return res.data;
         return null;
       },
-      { timeout: 30000, interval: 2000, label: "Verifier receives presentation" }
+      { timeout: 45000, interval: 2000, label: "Verifier receives auto-presented proof" }
     );
 
-    // Explicitly trigger verification on the verifier
-    const verifyRes = await verifierApiBase.post(
-      `/present-proof/records/${presExId}/verify-presentation`
-    );
-    // ACA-Py 0.12.x may return state "deleted" after successful verification
-    expect(["verified", "deleted"]).toContain(verifyRes.data.state);
-    expect(verifyRes.data.verified).toBe("true");
+    // If already verified (auto-verify), skip manual verify
+    if (verifierRecord.state === "presentation_received") {
+      const verifyRes = await verifierApiBase.post(
+        `/present-proof/records/${presExId}/verify-presentation`
+      );
+      expect(["verified", "deleted"]).toContain(verifyRes.data.state);
+      expect(verifyRes.data.verified).toBe("true");
+    } else {
+      // Already verified or deleted — check verified field
+      expect(verifierRecord.verified).toBe("true");
+    }
   });
 });

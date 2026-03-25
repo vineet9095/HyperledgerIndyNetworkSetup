@@ -18,8 +18,8 @@ services:
     entrypoint: ["/bin/sh", "/home/indy/start.sh"]
 
     networks:
-      - hyperledger-indy-v3_indy_net
+      - trussinet_indy_net
 
 networks:
-  hyperledger-indy-v3_indy_net:
+  trussinet_indy_net:
     external: true
