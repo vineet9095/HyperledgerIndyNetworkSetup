@@ -31,6 +31,7 @@ aca-py start \
   --auto-accept-requests \
   --auto-respond-credential-request \
   --auto-store-credential \
-  --emit-new-didcomm-mime-type
+  --emit-new-didcomm-mime-type \
+  --plugin oid4vc
 
   # --admin-api-key "${ISSUER_ADMIN_API_KEY}" \ Replace Of --admin-insecure-mode

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TruSSINet - CHAPI Credential Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f5f7fa; color: #1a1a2e; padding: 2rem; }
+    h1 { margin-bottom: 0.5rem; }
+    .subtitle { color: #666; margin-bottom: 2rem; }
+    .card { background: #fff; border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .card h2 { margin-bottom: 1rem; font-size: 1.1rem; }
+    label { display: block; font-weight: 600; margin-bottom: 0.3rem; margin-top: 0.8rem; }
+    input, textarea { width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.9rem; }
+    textarea { min-height: 120px; font-family: monospace; }
+    button { margin-top: 1rem; padding: 0.6rem 1.5rem; border: none; border-radius: 4px; cursor: pointer; font-size: 0.95rem; font-weight: 600; }
+    .btn-store { background: #2563eb; color: #fff; }
+    .btn-get { background: #059669; color: #fff; }
+    .btn-store:hover { background: #1d4ed8; }
+    .btn-get:hover { background: #047857; }
+    #status { margin-top: 1rem; padding: 1rem; border-radius: 4px; display: none; }
+    #status.info { display: block; background: #e0f2fe; color: #0369a1; }
+    #status.success { display: block; background: #d1fae5; color: #065f46; }
+    #status.error { display: block; background: #fee2e2; color: #991b1b; }
+    pre { background: #f1f5f9; padding: 1rem; border-radius: 4px; overflow-x: auto; font-size: 0.8rem; margin-top: 0.5rem; max-height: 300px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <h1>TruSSINet CHAPI Demo</h1>
+  <p class="subtitle">Store and retrieve Verifiable Credentials using the Credential Handler API (CHAPI)</p>
+
+  <div class="card">
+    <h2>1. Store Credential (Issuer / Holder)</h2>
+    <p>Paste a W3C Verifiable Credential JSON to store it in the browser's credential handler.</p>
+    <label for="vcInput">Verifiable Credential JSON</label>
+    <textarea id="vcInput" placeholder='{"@context":["https://www.w3.org/2018/credentials/v1"],"type":["VerifiableCredential","OpenBadgeCredential"],...}'></textarea>
+    <button class="btn-store" onclick="storeCredential()">Store via CHAPI</button>
+  </div>
+
+  <div class="card">
+    <h2>2. Request Credential (Verifier)</h2>
+    <p>Request a Verifiable Presentation from the user's credential wallet.</p>
+    <label for="credType">Credential Type</label>
+    <input id="credType" value="OpenBadgeCredential" />
+    <button class="btn-get" onclick="getCredential()">Request via CHAPI</button>
+  </div>
+
+  <div id="status"></div>
+  <pre id="output" style="display:none"></pre>
+
+  <script src="https://unpkg.com/credential-handler-polyfill@3/dist/credential-handler-polyfill.min.js"></script>
+  <script src="https://unpkg.com/web-credential-handler@2/dist/web-credential-handler.min.js"></script>
+  <script>
+    const statusEl = document.getElementById("status");
+    const outputEl = document.getElementById("output");
+
+    function showStatus(msg, type) {
+      statusEl.textContent = msg;
+      statusEl.className = type;
+    }
+    function showOutput(data) {
+      outputEl.style.display = "block";
+      outputEl.textContent = JSON.stringify(data, null, 2);
+    }
+
+    // Initialize CHAPI polyfill
+    async function initCHAPI() {
+      try {
+        await credentialHandlerPolyfill.loadOnce();
+        console.log("CHAPI polyfill loaded");
+      } catch (e) {
+        console.warn("CHAPI polyfill load warning:", e.message);
+      }
+    }
+    initCHAPI();
+
+    // Store a VC via CHAPI
+    async function storeCredential() {
+      const vcText = document.getElementById("vcInput").value.trim();
+      if (!vcText) {
+        showStatus("Please paste a VC JSON first", "error");
+        return;
+      }
+      let vc;
+      try {
+        vc = JSON.parse(vcText);
+      } catch (e) {
+        showStatus("Invalid JSON: " + e.message, "error");
+        return;
+      }
+
+      showStatus("Opening CHAPI wallet selector...", "info");
+
+      try {
+        const webCredential = new WebCredential("VerifiableCredential", vc);
+        const result = await navigator.credentials.store(webCredential);
+        if (result) {
+          showStatus("Credential stored successfully via CHAPI!", "success");
+          showOutput(result);
+        } else {
+          showStatus("User cancelled or no wallet accepted the credential", "error");
+        }
+      } catch (e) {
+        showStatus("CHAPI store error: " + e.message, "error");
+      }
+    }
+
+    // Request a VP via CHAPI
+    async function getCredential() {
+      const credType = document.getElementById("credType").value.trim();
+      showStatus("Opening CHAPI wallet selector for presentation...", "info");
+
+      try {
+        const result = await navigator.credentials.get({
+          web: {
+            VerifiablePresentation: {
+              query: {
+                type: "QueryByExample",
+                credentialQuery: [{
+                  reason: "TruSSINet verification request",
+                  example: {
+                    "@context": ["https://www.w3.org/2018/credentials/v1"],
+                    type: [credType],
+                  },
+                }],
+              },
+            },
+          },
+        });
+
+        if (result && result.data) {
+          showStatus("Verifiable Presentation received! Verifying...", "info");
+          showOutput(result.data);
+
+          // Send to backend for cryptographic verification
+          const verifyRes = await fetch("/api/chapi/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ verifiablePresentation: result.data }),
+          });
+          const verifyData = await verifyRes.json();
+          if (verifyData.verified) {
+            showStatus("Presentation verified successfully!", "success");
+          } else {
+            showStatus("Presentation received but verification pending (BBS+ verification depends on agent support)", "info");
+          }
+          showOutput({ presentation: result.data, verification: verifyData });
+        } else {
+          showStatus("No presentation received (user cancelled or no matching credential)", "error");
+        }
+      } catch (e) {
+        showStatus("CHAPI get error: " + e.message, "error");
+      }
+    }
+  </script>
+</body>
+</html>

@@ -66,6 +66,33 @@ function baseApi(agentUrl) {
   return axios.create({ baseURL: agentUrl });
 }
 
+// Helper: create OOB connection between two agents, returns { inviterConnId, receiverConnId }
+async function createOobConnection(inviterApi, receiverApi) {
+  const invRes = await inviterApi.post("/out-of-band/create-invitation", {
+    handshake_protocols: ["https://didcomm.org/didexchange/1.0"],
+  }, { params: { auto_accept: true } });
+
+  const invitation = invRes.data.invitation;
+  const inviMsgId = invRes.data.invi_msg_id;
+
+  const recvRes = await receiverApi.post("/out-of-band/receive-invitation", invitation, {
+    params: { auto_accept: true },
+  });
+  const receiverConnId = recvRes.data.connection_id;
+
+  // Find the inviter's connection by polling (created after receiver accepts)
+  const inviterConn = await waitFor(async () => {
+    const r = await inviterApi.get("/connections", {
+      params: { invitation_msg_id: inviMsgId },
+    });
+    const results = r.data.results || [];
+    if (results.length > 0) return results[0];
+    return null;
+  }, { label: "Inviter connection from OOB" });
+
+  return { inviterConnId: inviterConn.connection_id, receiverConnId };
+}
+
 // ─── Test Suite ──────────────────────────────────────────────────────────────
 
 describe("E2E: Agent Health Checks", () => {
@@ -123,19 +150,12 @@ describe("E2E: Connection Establishment", () => {
     const holderWallet = await createSubWallet(HOLDER_URL, "conn_holder");
     issuerApi = tenantApi(ISSUER_URL, issuerWallet.token);
     holderApi = tenantApi(HOLDER_URL, holderWallet.token);
-  });
+  }, 30000);
 
   test("Issuer creates invitation and Holder accepts it", async () => {
-    const res = await issuerApi.post("/connections/create-invitation", {}, {
-      params: { auto_accept: true },
-    });
-    expect(res.data.invitation).toBeDefined();
-
-    const receiveRes = await holderApi.post("/connections/receive-invitation", res.data.invitation, {
-      params: { auto_accept: true },
-    });
-    issuerConnId = res.data.connection_id;
-    holderConnId = receiveRes.data.connection_id;
+    const { inviterConnId, receiverConnId } = await createOobConnection(issuerApi, holderApi);
+    issuerConnId = inviterConnId;
+    holderConnId = receiverConnId;
 
     expect(issuerConnId).toBeTruthy();
     expect(holderConnId).toBeTruthy();
@@ -154,24 +174,15 @@ describe("E2E: Connection Establishment", () => {
   });
 
   test("Verifier creates invitation and Holder accepts it", async () => {
-    // Verifier has no multitenancy — use base API directly
     const verifierApiBase = baseApi(VERIFIER_URL);
 
-    const res = await verifierApiBase.post("/connections/create-invitation", {}, {
-      params: { auto_accept: true },
-    });
-    expect(res.data.invitation).toBeDefined();
-
-    const receiveRes = await holderApi.post("/connections/receive-invitation", res.data.invitation, {
-      params: { auto_accept: true },
-    });
-    const verifierConnId = res.data.connection_id;
-    expect(verifierConnId).toBeTruthy();
+    const { inviterConnId, receiverConnId } = await createOobConnection(verifierApiBase, holderApi);
+    expect(inviterConnId).toBeTruthy();
 
     // Wait for active
     const conn = await waitFor(
       async () => {
-        const r = await verifierApiBase.get(`/connections/${verifierConnId}`);
+        const r = await verifierApiBase.get(`/connections/${inviterConnId}`);
         if (["active", "response", "completed"].includes(r.data.state)) return r.data;
         return null;
       },
@@ -195,7 +206,7 @@ describe("E2E: Full SSI Credential Flow", () => {
 
     issuerApi = tenantApi(ISSUER_URL, issuerWallet.token);
     holderApi = tenantApi(HOLDER_URL, holderWallet.token);
-  });
+  }, 30000);
 
   // ── Step 1: Create DID for Issuer ──────────────────────────────────────
 
@@ -214,15 +225,9 @@ describe("E2E: Full SSI Credential Flow", () => {
   // ── Step 2: Establish Issuer <-> Holder Connection ─────────────────────
 
   test("Step 2: Issuer-Holder connection", async () => {
-    const res = await issuerApi.post("/connections/create-invitation", {}, {
-      params: { auto_accept: true },
-    });
-
-    const receiveRes = await holderApi.post("/connections/receive-invitation", res.data.invitation, {
-      params: { auto_accept: true },
-    });
-    issuerHolderConnId = res.data.connection_id;
-    holderIssuerConnId = receiveRes.data.connection_id;
+    const { inviterConnId, receiverConnId } = await createOobConnection(issuerApi, holderApi);
+    issuerHolderConnId = inviterConnId;
+    holderIssuerConnId = receiverConnId;
 
     // Wait for active
     const conn = await waitFor(
@@ -239,15 +244,9 @@ describe("E2E: Full SSI Credential Flow", () => {
   // ── Step 3: Establish Verifier <-> Holder Connection ───────────────────
 
   test("Step 3: Verifier-Holder connection", async () => {
-    const res = await verifierApiBase.post("/connections/create-invitation", {}, {
-      params: { auto_accept: true },
-    });
-
-    const receiveRes = await holderApi.post("/connections/receive-invitation", res.data.invitation, {
-      params: { auto_accept: true },
-    });
-    verifierHolderConnId = res.data.connection_id;
-    holderVerifierConnId = receiveRes.data.connection_id;
+    const { inviterConnId, receiverConnId } = await createOobConnection(verifierApiBase, holderApi);
+    verifierHolderConnId = inviterConnId;
+    holderVerifierConnId = receiverConnId;
 
     const conn = await waitFor(
       async () => {
@@ -375,18 +374,56 @@ describe("E2E: Full SSI Credential Flow", () => {
     const presExId = proofRes.data.presentation_exchange_id;
     expect(presExId).toBeTruthy();
 
-    // Holder has --auto-respond-presentation-request flag, so it auto-presents.
-    // Wait for Verifier to receive the presentation (or holder to have it if auto fails).
+    // Wait for Holder to receive the proof request
+    const holderRecord = await waitFor(
+      async () => {
+        const res = await holderApi.get("/present-proof/records");
+        const rec = res.data.results.find(
+          (r) => r.state === "request_received"
+        );
+        return rec || null;
+      },
+      { timeout: 30000, interval: 2000, label: "Holder receives proof request" }
+    );
+
+    // Holder fetches matching credentials and sends presentation
+    const credsRes = await holderApi.get(
+      `/present-proof/records/${holderRecord.presentation_exchange_id}/credentials`
+    );
+    const creds = credsRes.data;
+
+    // Build requested_attributes / requested_predicates from available creds
+    const requestedAttrs = {};
+    for (const attr of Object.keys(holderRecord.presentation_request.requested_attributes)) {
+      const match = creds.find((c) => c.presentation_referents.includes(attr));
+      requestedAttrs[attr] = { cred_id: match.cred_info.referent, revealed: true };
+    }
+    const requestedPreds = {};
+    for (const pred of Object.keys(holderRecord.presentation_request.requested_predicates)) {
+      const match = creds.find((c) => c.presentation_referents.includes(pred));
+      requestedPreds[pred] = { cred_id: match.cred_info.referent };
+    }
+
+    await holderApi.post(
+      `/present-proof/records/${holderRecord.presentation_exchange_id}/send-presentation`,
+      {
+        requested_attributes: requestedAttrs,
+        requested_predicates: requestedPreds,
+        self_attested_attributes: {},
+      }
+    );
+
+    // Wait for Verifier to receive the presentation
     const verifierRecord = await waitFor(
       async () => {
         const res = await verifierApiBase.get(`/present-proof/records/${presExId}`);
         if (["presentation_received", "verified", "deleted"].includes(res.data.state)) return res.data;
         return null;
       },
-      { timeout: 45000, interval: 2000, label: "Verifier receives auto-presented proof" }
+      { timeout: 30000, interval: 2000, label: "Verifier receives proof" }
     );
 
-    // If already verified (auto-verify), skip manual verify
+    // Verify the presentation
     if (verifierRecord.state === "presentation_received") {
       const verifyRes = await verifierApiBase.post(
         `/present-proof/records/${presExId}/verify-presentation`
@@ -394,8 +431,7 @@ describe("E2E: Full SSI Credential Flow", () => {
       expect(["verified", "deleted"]).toContain(verifyRes.data.state);
       expect(verifyRes.data.verified).toBe("true");
     } else {
-      // Already verified or deleted — check verified field
       expect(verifierRecord.verified).toBe("true");
     }
-  });
+  }, 60000);
 });

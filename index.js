@@ -4,8 +4,8 @@ const path = require("path");
 const axios = require("axios");
 const crypto = require("crypto");
 
-const ISSUER_ADMIN   = process.env.ISSUER_ADMIN_URL   || "http://localhost:8031";
-const HOLDER_ADMIN   = process.env.HOLDER_ADMIN_URL   || "http://localhost:8041";
+const ISSUER_ADMIN = process.env.ISSUER_ADMIN_URL || "http://localhost:8031";
+const HOLDER_ADMIN = process.env.HOLDER_ADMIN_URL || "http://localhost:8041";
 const VERIFIER_ADMIN = process.env.VERIFIER_ADMIN_URL || "http://localhost:8051";
 
 const app = express();
@@ -80,7 +80,7 @@ app.post("/api/register-endorser", (req, res) => {
 // ── Helper ────────────────────────────────────────────────────────────────────
 function acapyError(res, err, context) {
   const status = err?.response?.status || 500;
-  const data   = err?.response?.data   || { message: err.message };
+  const data = err?.response?.data || { message: err.message };
   return res.status(status).json({ success: false, context, error: data });
 }
 
@@ -388,6 +388,370 @@ app.get("/api/w3c/verify-vp/:presExId", async (req, res) => {
     return res.json({ success: true, verified: record.verified, state: record.state });
   } catch (err) {
     return acapyError(res, err, "verify-vp");
+  }
+});
+
+// ── OID4VCI Routes ──────────────────────────────────────────────────────────
+
+// GET /.well-known/openid-credential-issuer — OID4VCI Issuer Metadata
+app.get("/.well-known/openid-credential-issuer", (req, res) => {
+  res.json({
+    credential_issuer: process.env.OID4VCI_PUBLIC_URL || "http://localhost:3000",
+    credential_endpoint: `${process.env.OID4VCI_PUBLIC_URL || "http://localhost:3000"}/api/oid4vci/credential`,
+    credentials_supported: [
+      {
+        format: "ldp_vc",
+        id: "OpenBadgeCredential",
+        types: ["VerifiableCredential", "OpenBadgeCredential"],
+        cryptographic_binding_methods_supported: ["did:key"],
+        credential_signing_alg_values_supported: ["BbsBlsSignature2020"],
+        display: [{ name: "Open Badge 3.0", locale: "en" }],
+      },
+      {
+        format: "ldp_vc",
+        id: "ClrCredential",
+        types: ["VerifiableCredential", "ClrCredential"],
+        cryptographic_binding_methods_supported: ["did:key"],
+        credential_signing_alg_values_supported: ["BbsBlsSignature2020"],
+        display: [{ name: "CLR 2.0 - Comprehensive Learner Record", locale: "en" }],
+      },
+      {
+        format: "ldp_vc",
+        id: "LearningAndEmploymentRecord",
+        types: ["VerifiableCredential", "LearningAndEmploymentRecord"],
+        cryptographic_binding_methods_supported: ["did:key"],
+        credential_signing_alg_values_supported: ["BbsBlsSignature2020"],
+        display: [{ name: "Learning & Employment Record", locale: "en" }],
+      },
+    ],
+  });
+});
+
+// In-memory store for credential offers (production: use Redis/DB)
+const oid4vciOffers = new Map();
+
+// POST /api/oid4vci/create-offer — Create a credential offer URI
+// Body: { issuerToken, issuerDid, credentialType, credentialData }
+app.post("/api/oid4vci/create-offer", async (req, res) => {
+  const { issuerToken, issuerDid, credentialType = "OpenBadgeCredential", credentialData = {} } = req.body;
+  if (!issuerToken || !issuerDid) {
+    return res.status(400).json({ success: false, message: "issuerToken, issuerDid required" });
+  }
+  const offerId = crypto.randomUUID();
+  const preAuthorizedCode = crypto.randomBytes(32).toString("hex");
+
+  oid4vciOffers.set(offerId, {
+    issuerToken,
+    issuerDid,
+    credentialType,
+    credentialData,
+    preAuthorizedCode,
+    createdAt: Date.now(),
+    claimed: false,
+  });
+
+  const publicUrl = process.env.OID4VCI_PUBLIC_URL || "http://localhost:3000";
+  const offerUri = `openid-credential-offer://?credential_issuer=${encodeURIComponent(publicUrl)}&credential_type=${credentialType}&pre-authorized_code=${preAuthorizedCode}`;
+
+  return res.json({
+    success: true,
+    offerId,
+    offerUri,
+    preAuthorizedCode,
+  });
+});
+
+// POST /api/oid4vci/token — Exchange pre-authorized code for access token
+// Body: { grant_type: "urn:ietf:params:oauth:grant-type:pre-authorized_code", "pre-authorized_code": "..." }
+app.post("/api/oid4vci/token", (req, res) => {
+  const code = req.body["pre-authorized_code"];
+  if (!code) {
+    return res.status(400).json({ error: "invalid_request", error_description: "pre-authorized_code required" });
+  }
+  let matchedOffer = null;
+  for (const [id, offer] of oid4vciOffers) {
+    if (offer.preAuthorizedCode === code && !offer.claimed) {
+      matchedOffer = { id, ...offer };
+      break;
+    }
+  }
+  if (!matchedOffer) {
+    return res.status(400).json({ error: "invalid_grant", error_description: "Invalid or expired pre-authorized code" });
+  }
+  const accessToken = crypto.randomBytes(32).toString("hex");
+  // Store access token mapping
+  oid4vciOffers.get(matchedOffer.id).accessToken = accessToken;
+
+  return res.json({
+    access_token: accessToken,
+    token_type: "Bearer",
+    expires_in: 3600,
+    c_nonce: crypto.randomUUID(),
+  });
+});
+
+// POST /api/oid4vci/credential — Issue credential to OID4VCI wallet
+// Header: Authorization: Bearer <access_token>
+// Body: { format, type, proof (optional DID binding) }
+app.post("/api/oid4vci/credential", async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({ error: "invalid_token" });
+  }
+  const accessToken = authHeader.slice(7);
+
+  let matchedOffer = null;
+  for (const [id, offer] of oid4vciOffers) {
+    if (offer.accessToken === accessToken) {
+      matchedOffer = { id, ...offer };
+      break;
+    }
+  }
+  if (!matchedOffer) {
+    return res.status(401).json({ error: "invalid_token", error_description: "Token not found or expired" });
+  }
+
+  const { credentialType, credentialData, issuerDid, issuerToken } = matchedOffer;
+
+  // Build W3C credential based on type
+  let credential;
+  if (credentialType === "OpenBadgeCredential") {
+    credential = {
+      "@context": ["https://www.w3.org/2018/credentials/v1", "https://w3id.org/security/bbs/v1", OB3_INLINE_CONTEXT],
+      type: ["VerifiableCredential", "OpenBadgeCredential"],
+      issuer: issuerDid,
+      issuanceDate: new Date().toISOString(),
+      credentialSubject: {
+        type: ["AchievementSubject"],
+        name: credentialData.recipientName || "Credential Holder",
+        achievement: {
+          type: ["Achievement"],
+          name: credentialData.achievementName || "Achievement",
+          description: credentialData.achievementDescription || "",
+          achievementType: "Degree",
+          criteria: { narrative: "Awarded upon successful completion." },
+        },
+      },
+    };
+  } else if (credentialType === "ClrCredential") {
+    credential = {
+      "@context": ["https://www.w3.org/2018/credentials/v1", "https://w3id.org/security/bbs/v1", CLR2_INLINE_CONTEXT],
+      type: ["VerifiableCredential", "ClrCredential"],
+      issuer: issuerDid,
+      issuanceDate: new Date().toISOString(),
+      credentialSubject: {
+        type: ["ClrSubject"],
+        name: credentialData.studentName || "",
+        studentId: credentialData.studentId || "",
+        programName: credentialData.programName || "",
+        gpa: credentialData.gpa || "",
+        achievements: [],
+      },
+    };
+  } else {
+    credential = {
+      "@context": ["https://www.w3.org/2018/credentials/v1", "https://w3id.org/security/bbs/v1", LER_INLINE_CONTEXT],
+      type: ["VerifiableCredential", "LearningAndEmploymentRecord"],
+      issuer: issuerDid,
+      issuanceDate: new Date().toISOString(),
+      credentialSubject: {
+        givenName: credentialData.givenName || "",
+        familyName: credentialData.familyName || "",
+        email: credentialData.email || "",
+      },
+    };
+  }
+
+  // Sign via ACA-Py /vc/credentials/issue — directly returns BBS+ signed VC
+  try {
+    const issueRes = await axios.post(
+      `${ISSUER_ADMIN}/vc/credentials/issue`,
+      { credential, options: { proofType: "BbsBlsSignature2020" } },
+      { headers: { Authorization: `Bearer ${issuerToken}` } }
+    );
+    oid4vciOffers.get(matchedOffer.id).claimed = true;
+
+    return res.json({
+      format: "ldp_vc",
+      credential: issueRes.data.verifiableCredential,
+    });
+  } catch (err) {
+    return acapyError(res, err, "oid4vci-credential");
+  }
+});
+
+// ── OID4VP Routes ───────────────────────────────────────────────────────────
+
+// In-memory store for OID4VP sessions
+const oid4vpSessions = new Map();
+
+// POST /api/oid4vp/create-request — Verifier creates authorization request
+// Body: { credentialType, revealFields[], redirectUri, nonce }
+app.post("/api/oid4vp/create-request", (req, res) => {
+  const {
+    credentialType = "OpenBadgeCredential",
+    revealFields = ["$.credentialSubject.name"],
+    redirectUri,
+    nonce,
+  } = req.body;
+
+  const sessionId = crypto.randomUUID();
+  const challenge = nonce || crypto.randomUUID();
+  const publicUrl = process.env.OID4VP_PUBLIC_URL || process.env.OID4VCI_PUBLIC_URL || "http://localhost:3000";
+  const responseUri = `${publicUrl}/api/oid4vp/response/${sessionId}`;
+
+  const fields = revealFields.map((path, i) => ({ id: `field_${i}`, path: [path] }));
+
+  const presentationDefinition = {
+    id: crypto.randomUUID(),
+    format: { ldp_vp: { proof_type: ["BbsBlsSignature2020"] } },
+    input_descriptors: [{
+      id: "vc_descriptor",
+      name: credentialType,
+      purpose: "Verify credential attributes",
+      schema: [{ uri: "https://www.w3.org/2018/credentials#VerifiableCredential" }],
+      constraints: {
+        limit_disclosure: "required",
+        fields: [
+          { id: "type_check", path: ["$.type"], filter: { type: "array", contains: { const: credentialType } } },
+          ...fields,
+        ],
+      },
+    }],
+  };
+
+  oid4vpSessions.set(sessionId, {
+    presentationDefinition,
+    challenge,
+    redirectUri: redirectUri || null,
+    state: "request_created",
+    vpToken: null,
+    createdAt: Date.now(),
+  });
+
+  // Build openid4vp:// URI
+  const authRequest = `openid4vp://?response_uri=${encodeURIComponent(responseUri)}&presentation_definition=${encodeURIComponent(JSON.stringify(presentationDefinition))}&nonce=${challenge}&response_type=vp_token&response_mode=direct_post`;
+
+  return res.json({
+    success: true,
+    sessionId,
+    authRequestUri: authRequest,
+    presentationDefinition,
+    challenge,
+    responseUri,
+  });
+});
+
+// POST /api/oid4vp/response/:sessionId — Wallet posts VP token here
+app.post("/api/oid4vp/response/:sessionId", async (req, res) => {
+  const { sessionId } = req.params;
+  const session = oid4vpSessions.get(sessionId);
+  if (!session) {
+    return res.status(404).json({ error: "session_not_found" });
+  }
+  if (session.state !== "request_created") {
+    return res.status(400).json({ error: "session_already_used" });
+  }
+
+  const vpToken = req.body.vp_token;
+  if (!vpToken) {
+    return res.status(400).json({ error: "invalid_request", error_description: "vp_token required" });
+  }
+
+  // Store VP token and verify via ACA-Py
+  session.vpToken = vpToken;
+  session.state = "response_received";
+
+  try {
+    const vp = typeof vpToken === "string" ? JSON.parse(vpToken) : vpToken;
+    // Verify each VC inside the VP individually via /vc/credentials/verify
+    const vcs = vp.verifiableCredential || [];
+    let allVerified = vcs.length > 0;
+    for (const vc of vcs) {
+      const verifyRes = await axios.post(`${VERIFIER_ADMIN}/vc/credentials/verify`, {
+        verifiableCredential: vc,
+      });
+      if (!verifyRes.data.verified) {
+        allVerified = false;
+        break;
+      }
+    }
+    session.verified = allVerified;
+    session.state = allVerified ? "verified" : "verification_failed";
+  } catch (err) {
+    session.verified = false;
+    session.state = "verification_failed";
+    session.verifyError = err?.response?.data || err.message;
+  }
+
+  oid4vpSessions.set(sessionId, session);
+
+  if (session.redirectUri) {
+    return res.redirect(`${session.redirectUri}?session_id=${sessionId}&verified=${session.verified}`);
+  }
+  return res.json({ success: true, verified: session.verified, state: session.state });
+});
+
+// GET /api/oid4vp/status/:sessionId — Check VP verification status
+app.get("/api/oid4vp/status/:sessionId", (req, res) => {
+  const session = oid4vpSessions.get(req.params.sessionId);
+  if (!session) {
+    return res.status(404).json({ error: "session_not_found" });
+  }
+  return res.json({
+    success: true,
+    state: session.state,
+    verified: session.verified || false,
+  });
+});
+
+// ── CHAPI Routes ────────────────────────────────────────────────────────────
+
+// Serve CHAPI demo frontend
+app.use("/chapi", express.static(path.join(__dirname, "public", "chapi")));
+
+// POST /api/chapi/wrap-vc — Wrap a stored W3C VC into a WebCredential-compatible format
+// Body: { holderToken, recordId }
+app.post("/api/chapi/wrap-vc", async (req, res) => {
+  const { holderToken, recordId } = req.body;
+  if (!holderToken || !recordId) {
+    return res.status(400).json({ success: false, message: "holderToken, recordId required" });
+  }
+  try {
+    const headers = { Authorization: `Bearer ${holderToken}` };
+    const r = await axios.get(`${HOLDER_ADMIN}/credentials/w3c/${recordId}`, { headers });
+    const vc = r.data;
+    // Return in WebCredential-compatible envelope
+    return res.json({
+      success: true,
+      webCredential: {
+        type: "VerifiableCredential",
+        dataType: "VerifiableCredential",
+        data: vc.cred_value || vc,
+      },
+    });
+  } catch (err) {
+    return acapyError(res, err, "chapi-wrap-vc");
+  }
+});
+
+// POST /api/chapi/verify — Verify a VP received via CHAPI
+// Body: { verifiablePresentation }
+app.post("/api/chapi/verify", async (req, res) => {
+  const { verifiablePresentation } = req.body;
+  if (!verifiablePresentation) {
+    return res.status(400).json({ success: false, message: "verifiablePresentation required" });
+  }
+  try {
+    const verifyRes = await axios.post(`${VERIFIER_ADMIN}/jsonld/verify`, {
+      doc: verifiablePresentation,
+    });
+    return res.json({
+      success: true,
+      verified: verifyRes.data.valid === true,
+    });
+  } catch (err) {
+    return acapyError(res, err, "chapi-verify");
   }
 });
 

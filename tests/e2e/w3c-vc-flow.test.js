@@ -61,6 +61,33 @@ function baseApi(agentUrl) {
   return axios.create({ baseURL: agentUrl });
 }
 
+// Helper: create OOB connection between two agents, returns { inviterConnId, receiverConnId }
+async function createOobConnection(inviterApi, receiverApi) {
+  const invRes = await inviterApi.post("/out-of-band/create-invitation", {
+    handshake_protocols: ["https://didcomm.org/didexchange/1.0"],
+  }, { params: { auto_accept: true } });
+
+  const invitation = invRes.data.invitation;
+  const inviMsgId = invRes.data.invi_msg_id;
+
+  const recvRes = await receiverApi.post("/out-of-band/receive-invitation", invitation, {
+    params: { auto_accept: true },
+  });
+  const receiverConnId = recvRes.data.connection_id;
+
+  // Find the inviter's connection by polling (created after receiver accepts)
+  const inviterConn = await waitFor(async () => {
+    const r = await inviterApi.get("/connections", {
+      params: { invitation_msg_id: inviMsgId },
+    });
+    const results = r.data.results || [];
+    if (results.length > 0) return results[0];
+    return null;
+  }, { label: "Inviter connection from OOB" });
+
+  return { inviterConnId: inviterConn.connection_id, receiverConnId };
+}
+
 // ── Test Suite ────────────────────────────────────────────────────────────────
 
 describe("E2E: W3C VC BBS+ Full Flow", () => {
@@ -113,13 +140,8 @@ describe("E2E: W3C VC BBS+ Full Flow", () => {
   // ── Step 3: Establish Issuer <-> Holder connection ──────────────────────────
 
   test("Step 3: Issuer-Holder connection", async () => {
-    const invRes = await issuerApi.post("/connections/create-invitation", {}, {
-      params: { auto_accept: true }
-    });
-    await holderApi.post("/connections/receive-invitation", invRes.data.invitation, {
-      params: { auto_accept: true }
-    });
-    issuerHolderConnId = invRes.data.connection_id;
+    const { inviterConnId, receiverConnId } = await createOobConnection(issuerApi, holderApi);
+    issuerHolderConnId = inviterConnId;
 
     const conn = await waitFor(async () => {
       const r = await issuerApi.get(`/connections/${issuerHolderConnId}`);
@@ -132,13 +154,8 @@ describe("E2E: W3C VC BBS+ Full Flow", () => {
   // ── Step 4: Establish Verifier <-> Holder connection ───────────────────────
 
   test("Step 4: Verifier-Holder connection", async () => {
-    const invRes = await verifierApiBase.post("/connections/create-invitation", {}, {
-      params: { auto_accept: true }
-    });
-    await holderApi.post("/connections/receive-invitation", invRes.data.invitation, {
-      params: { auto_accept: true }
-    });
-    verifierHolderConnId = invRes.data.connection_id;
+    const { inviterConnId, receiverConnId } = await createOobConnection(verifierApiBase, holderApi);
+    verifierHolderConnId = inviterConnId;
 
     const conn = await waitFor(async () => {
       const r = await verifierApiBase.get(`/connections/${verifierHolderConnId}`);

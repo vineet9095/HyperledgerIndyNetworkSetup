@@ -9,9 +9,14 @@ services:
     restart: unless-stopped
     env_file:
       - ../../../.env
+    environment:
+      - OID4VCI_HOST=0.0.0.0
+      - OID4VCI_PORT=8032
+      - OID4VCI_ENDPOINT=http://issuer-agent:8032
     ports:
       - "127.0.0.1:8030:8030"
       - "127.0.0.1:8031:8031"
+      - "127.0.0.1:8032:8032"   # OID4VCI endpoint
     volumes:
       - ../../../data/genesis/indy4:/home/indy/genesis
     entrypoint: ["/bin/sh", "/home/indy/start.sh"]

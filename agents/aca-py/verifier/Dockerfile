@@ -1,4 +1,6 @@
-FROM ghcr.io/openwallet-foundation/acapy-agent:py3.12-1.2-lts
+# FROM ghcr.io/openwallet-foundation/acapy-agent:py3.12-1.2-lts
+FROM ghcr.io/openwallet-foundation/acapy-agent:py3.12-1.3-lts
+
 
 # ACA-Py Issuer Agent Dockerfile
 
@@ -10,6 +12,7 @@ RUN apt-get update && apt-get install -y curl nano && apt-get clean
 # Install postgres support + BBS+ for W3C VC verification
 RUN pip install aries-askar[postgres]
 RUN pip install 'aries-cloudagent[bbs]' pyld aiohttp
+RUN pip install "python-json-logger>=3.0.0"
 
 # Working directory
 WORKDIR /home/indy

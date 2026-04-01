@@ -3,7 +3,7 @@
 **Developed by:** Vineet Sen | Blockchain Developer
 **Stack:** Hyperledger Indy + ACA-Py (Aries Cloud Agent Python)
 
-A production-ready Self-Sovereign Identity (SSI) network with 4 Indy validator nodes, 3 ACA-Py agents (Issuer, Holder, Verifier), and supporting infrastructure.
+A production-ready Self-Sovereign Identity (SSI) network with 4 Indy validator nodes, 3 ACA-Py agents (Issuer, Holder, Verifier), and supporting infrastructure including W3C VC, OID4VCI/VP, BBS+ selective disclosure, and CHAPI support.
 
 ---
 
@@ -20,8 +20,15 @@ TruSSINet Network (172.50.0.0/16)
 │
 ├── ACA-Py Agents
 │   ├── Issuer   → localhost:8030 (inbound) / localhost:8031 (admin API)
-│   ├── Holder   → localhost:8040 (inbound) 4/ localhost:8041 (admin API)
+│   ├── Holder   → localhost:8040 (inbound) / localhost:8041 (admin API)
 │   └── Verifier → localhost:8050 (inbound) / localhost:8051 (admin API)
+│
+├── Express API Server → localhost:3000
+│   ├── Ledger Registration   (register trustee/endorser)
+│   ├── W3C VC / BBS+         (OB3, CLR2, LER credentials)
+│   ├── OID4VCI               (OpenID credential issuance)
+│   ├── OID4VP                (OpenID verifiable presentations)
+│   └── CHAPI                 (Credential Handler API)
 │
 ├── Infrastructure
 │   ├── PostgreSQL      → localhost:5432  (wallet storage)
@@ -37,245 +44,252 @@ TruSSINet Network (172.50.0.0/16)
 
 ## Prerequisites
 
-- Docker & Docker Compose
-- Python 3.x
-- Git
-- ~4GB free RAM (for all containers)
+Before starting, make sure the following are installed and running on your system:
+
+```bash
+# Check Docker
+docker --version          # Required: Docker 20.x+
+docker compose version    # Required: Docker Compose v2
+
+# Check Node.js
+node --version            # Required: Node.js 18.x+
+npm --version
+
+# Check Python
+python3 --version         # Required: Python 3.x
+
+# Check Git
+git --version
+
+# Check available RAM (~4GB needed for all containers)
+free -h
+```
 
 ---
 
-## Quick Start
+## Start the Network
 
-### 1. Clone & Configure
+### Step 1: Configure Environment Variables
 
 ```bash
-git clone <repo-url>
-cd TruSSINet
-
-# Copy and edit environment variables
 cp .env.example .env
-nano .env   # Change all CHANGE_ME values
+nano .env   # Update passwords and API keys as needed
 ```
 
-### 2. Initial Setup
+### Step 2: Build Docker Images (first time only)
 
 ```bash
-# Creates directory structure and node configs
-./setup.sh
-```
-
-### 3. Build Tails Server (first time only)
-
-```bash
-# Clone tails server repo
+# Build Tails Server
 cd images && git clone --depth 1 https://github.com/bcgov/indy-tails-server.git && cd ..
-
-# Build tails server image
 cd images/indy-tails-server && docker build -t local-tails-server -f docker/Dockerfile.tails-server . && cd ../..
-```
 
-### 4. Build Docker Images (first time only)
+# Build VON Network Ledger Explorer
+cd images && git clone --depth 1 https://github.com/bcgov/von-network.git && cd ..
+cd images/von-network && docker build -t von-network-explorer . && cd ../..
 
-```bash
 # Build ACA-Py Agent Images
 cd agents/aca-py/issuer && docker compose -f issuer-agent.yml build && cd ../../..
 cd agents/aca-py/holder && docker compose -f holder-agent.yml build && cd ../../..
 cd agents/aca-py/verifier && docker compose -f verifier-agent.yml build && cd ../../..
 
-# Build VON Network Ledger Explorer Image
-cd images && git clone --depth 1 https://github.com/bcgov/von-network.git & cd ..
-cd images/von-network && docker build -t von-network-explorer . && cd ../..
-```
-
 # Verify all images are built
 docker images | grep -E "issuer|holder|verifier|tails|von-network"
 ```
 
-### 5. Start the Network
+### Step 3: Start the Network
 
 ```bash
-# Start Indy nodes + Postgres + CLI + Explorer + PgAdmin
 ./network.sh up
+```
 
-# Wait ~30-60 seconds for nodes to reach consensus
-# Verify nodes are running:
+This single command will:
+- Validate your `.env` configuration
+- Start 4 Indy validator nodes
+- Start PostgreSQL, Ledger Explorer, PgAdmin, Indy CLI
+- Build Tails Server image (if not already built)
+- Start Issuer, Holder, and Verifier ACA-Py agents sequentially
+
+Wait ~30-60 seconds for nodes to reach consensus, then verify:
+
+```bash
+# Check all containers are running (expect 11 containers)
+docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+
+# Check node consensus
 docker logs indy_node1 2>&1 | tail -5
 # Should show "ordered batch request" messages
 ```
 
-### 6. Start Agents(Agent is Alerady Start Using This./network.sh up but if you want to run one by ont then you can use below commond)
+### Step 4: Start the API Server
 
 ```bash
-cd agents/aca-py/issuer && docker compose -f issuer-agent.yml up -d && cd ../../..
-cd agents/aca-py/holder && docker compose -f holder-agent.yml up -d && cd ../../..
-cd agents/aca-py/verifier && docker compose -f verifier-agent.yml up -d && cd ../../..
+npm install        # Install dependencies (first time only)
+npm start          # Start Express API server on port 3000
+# OR
+npm run dev        # Start with auto-reload (development)
 ```
-
-### 7. Verify Everything is Running
-
-```bash
-docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
-```
-
-Expected output: 11 containers (4 nodes + 3 agents + tails-server + postgres + pgadmin + cli + explorer)
 
 ---
 
-## Network Management
-
-### Start / Stop / Restart
+## Stop / Restart Network
 
 ```bash
-./network.sh up        # Start Indy nodes + infrastructure
 ./network.sh down      # Stop everything + clean node logs & postgres data
 ./network.sh restart   # Restart the network
-```
-
-### Restart Stopped Containers
-
-```bash
-./restartContainer.sh
-```
-
-### Agent Management
-
-```bash
-# Issuer
-cd agents/aca-py/issuer
-docker compose -f issuer-agent.yml up -d      # Start
-docker compose -f issuer-agent.yml down        # Stop
-docker logs -f issuer-agent                    # Logs
-
-# Holder
-cd agents/aca-py/holder
-docker compose -f holder-agent.yml up -d
-docker compose -f holder-agent.yml down
-docker logs -f holder-agent
-
-# Verifier
-cd agents/aca-py/verifier
-docker compose -f verifier-agent.yml up -d
-docker compose -f verifier-agent.yml down
-docker logs -f verifier-agent
+./restartContainer.sh  # Restart only stopped containers
 ```
 
 ---
 
-## Indy CLI Operations
+## Testing
 
-### Quick Setup (Automated)
+TruSSINet includes end-to-end tests that validate the complete SSI credential lifecycle. Make sure the network and API server are running before running tests.
 
-```bash
-./run_indy_cli.sh
-```
-
-This script automatically creates the pool, wallet, imports trustee DIDs, and registers a Trustee NYM.
-
-### Manual CLI Workflow
+### Run All Tests
 
 ```bash
-# Enter CLI container
-docker exec -it indy_cli indy-cli
+npm test               # Run all tests (120s timeout)
 ```
 
+### Run E2E Tests Only
+
+```bash
+npm run test:e2e       # Run end-to-end tests
 ```
-# Inside indy-cli:
-pool create mycustompool gen_txn_file=/var/lib/indy/genesis/indy4/indy4/pool_transactions_genesis
-pool connect mycustompool
-wallet create mywallet key=123
-wallet open mywallet key=123
-did import /var/lib/indy/genesis/indy4/indy4/trustee_dids.json
-did use GrE28d37gFqLshqw2YKPCY5g4X362kgaQ7FUYPpSAFJL
-ledger nym did=GrE28d37gFqLshqw2YKPCY5g4X362kgaQ7FUYPpSAFJL verkey=CYM1dgJMTcrk27xs3fRzwjUDBviMnKapuwYuRnWai7jU role=TRUSTEE
+
+### Test 1: Traditional Indy SSI Flow (`tests/e2e/ssi-flow.test.js`)
+
+This test covers the full Indy credential lifecycle:
+
+```
+Step 1  Health Check
+        ├── Verify Issuer, Holder, Verifier agents are reachable
+        └── Verify Express API server is running
+
+Step 2  Create Multitenant Wallets
+        ├── Create isolated sub-wallet for Issuer
+        └── Create isolated sub-wallet for Holder
+
+Step 3  Establish Connections
+        ├── Issuer ↔ Holder (OOB invitation, auto-accept)
+        └── Verifier ↔ Holder (OOB invitation, auto-accept)
+
+Step 4  DID & Schema Registration
+        ├── Issuer creates local DID (method: sov, key: ed25519)
+        ├── Register DID as Endorser on ledger via API
+        ├── Set DID as public DID on Issuer
+        └── Register schema (attributes: name, age, degree)
+
+Step 5  Create Credential Definition
+        └── Issuer creates cred def (no revocation)
+
+Step 6  Issue Credential
+        ├── Issuer sends credential to Holder (auto_issue)
+        └── Holder receives and stores credential
+
+Step 7  Proof Request & Verification
+        ├── Verifier sends proof request (2 attributes + 1 predicate: age >= 18)
+        ├── Holder responds with credential-backed proof
+        └── Verifier verifies the presentation ✓
+```
+
+### Test 2: W3C VC with BBS+ Selective Disclosure (`tests/e2e/w3c-vc-flow.test.js`)
+
+This test covers the W3C Verifiable Credentials flow with BBS+ signatures:
+
+```
+Step 1  Health Check
+        └── Verify all agents and API server
+
+Step 2  Create BBS+ DID
+        └── Create did:key with Bls12381G2Key2020
+
+Step 3  Establish Connections
+        ├── Issuer ↔ Holder
+        └── Verifier ↔ Holder
+
+Step 4  Issue Open Badges 3.0 Credential
+        └── W3C VC with BbsBlsSignature2020 proof
+
+Step 5  Issue CLR 2.0 Credential
+        └── Comprehensive Learner Record (student info, GPA, courses)
+
+Step 6  Issue Learning & Employment Record (LER)
+        └── Education history, employment history, skills
+
+Step 7  Verifier Requests Selective Disclosure
+        └── DIF Presentation Exchange with BbsBlsSignatureProof2020
+
+Step 8  Holder Presents Verifiable Presentation
+        └── Derived proof revealing only requested fields
+
+Step 9  Verifier Verifies VP ✓
 ```
 
 ---
 
-## Register Issuer DID on Ledger
+## API Endpoints
 
-### Step 1: Create DID via Issuer Admin API
+The Express API server runs on `localhost:3000` and provides the following endpoints:
 
-```bash
-curl -X POST http://localhost:8031/wallet/did/create
-```
+### Ledger Registration
 
-Response will contain `did` and `verkey`.
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/register-trustee` | POST | Register Trustee DID on ledger |
+| `/api/register-endorser` | POST | Register DID as Endorser (body: `{did, verkey}`) |
 
-### Step 2: Register DID as Endorser using Trustee
+### W3C VC / BBS+ Selective Disclosure
 
-```bash
-docker exec -it indy_cli indy-cli
-```
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/w3c/create-did-key-bbs` | POST | Create did:key with BLS12381G2 key |
+| `/api/w3c/issue-ob3` | POST | Issue Open Badges 3.0 credential |
+| `/api/w3c/issue-clr2` | POST | Issue CLR 2.0 credential |
+| `/api/w3c/issue-ler` | POST | Issue Learning & Employment Record |
+| `/api/w3c/credentials` | GET | List W3C credentials from holder |
+| `/api/w3c/request-vp` | POST | Send VP request with BBS+ selective disclosure |
+| `/api/w3c/verify-vp/:presExId` | GET | Verify W3C Verifiable Presentation |
 
-```
-pool connect mycustompool
-wallet open mywallet key=123
-did use GrE28d37gFqLshqw2YKPCY5g4X362kgaQ7FUYPpSAFJL
-ledger nym did=<ISSUER_DID> verkey=<ISSUER_VERKEY> role=ENDORSER
-```
+### OID4VCI (OpenID for Credential Issuance)
 
-### Step 3: Set as Public DID
+| Endpoint | Method | Description |
+|---|---|---|
+| `/.well-known/openid-credential-issuer` | GET | Issuer metadata |
+| `/api/oid4vci/create-offer` | POST | Create credential offer URI |
+| `/api/oid4vci/token` | POST | Exchange pre-authorized code for access token |
+| `/api/oid4vci/credential` | POST | Issue credential to OID4VCI wallet |
 
-```bash
-curl -X POST "http://localhost:8031/wallet/did/public?did=<ISSUER_DID>"
-```
+### OID4VP (OpenID for Verifiable Presentations)
 
----
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/oid4vp/create-request` | POST | Create authorization request |
+| `/api/oid4vp/response/:sessionId` | POST | Wallet posts VP token |
+| `/api/oid4vp/status/:sessionId` | GET | Check VP verification status |
 
-## Credential Issuance Flow
+### CHAPI (Credential Handler API)
 
-```
-1. Issuer creates Schema        → POST /schemas
-2. Issuer creates Cred Def      → POST /credential-definitions
-3. Issuer creates Rev Registry  → POST /revocation/create-registry
-4. Issuer ↔ Holder Connection   → POST /connections/create-invitation
-5. Issue Credential             → POST /issue-credential-2.0/send
-6. Holder stores credential
-7. Verifier requests proof      → POST /present-proof-2.0/send-request
-8. Holder presents proof
-9. Verifier verifies proof
-```
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/chapi/wrap-vc` | POST | Wrap W3C VC for WebCredential compatibility |
+| `/api/chapi/verify` | POST | Verify VP received via CHAPI |
+
+### ACA-Py Agent Admin APIs
+
+| Agent | Admin URL | Swagger Docs |
+|---|---|---|
+| Issuer | `http://localhost:8031` | `http://localhost:8031/api/doc` |
+| Holder | `http://localhost:8041` | `http://localhost:8041/api/doc` |
+| Verifier | `http://localhost:8051` | `http://localhost:8051/api/doc` |
 
 ---
 
 ## Monitoring & Debugging
 
-### Ledger Explorer (Browser)
+### Ledger Explorer
 
-```
-http://localhost:9000
-```
-
-Browse Pool, Domain, Config ledger transactions via VON Network UI.
-
-### Read Ledger via CLI
-
-```bash
-# Pool ledger (node registrations)
-docker exec indy_node1 read_ledger --type pool
-
-# Domain ledger (DIDs, schemas, cred defs)
-docker exec indy_node1 read_ledger --type domain
-
-# Latest transaction
-docker exec indy_node1 read_ledger --type domain | tail -1
-```
-
-### Read Ledger via ACA-Py API
-
-```bash
-# Get transaction by seqNo
-curl http://localhost:8031/ledger/get-txn?ledger_id=1&seq_no=1   # Pool
-curl http://localhost:8031/ledger/get-txn?ledger_id=2&seq_no=8   # Domain
-```
-
-### PostgreSQL (PgAdmin)
-
-```
-http://localhost:5050
-Email: (from .env PGADMIN_DEFAULT_EMAIL)
-Password: (from .env PGADMIN_DEFAULT_PASSWORD)
-```
+Open `http://localhost:9000` in browser to browse Pool, Domain, and Config ledger transactions.
 
 ### Check Node Health
 
@@ -291,120 +305,23 @@ docker logs issuer-agent 2>&1 | tail -10
 # Look for "Listening on..." = agent is ready
 ```
 
----
+### Read Ledger via CLI
 
-## Project Structure
-
-```
-TruSSINet/
-├── docker-compose.yml              # Indy nodes + Postgres + CLI + Explorer + PgAdmin
-├── .env                            # Environment variables (secrets)
-├── .env.example                    # Template for .env
-├── network.sh                      # Network lifecycle management
-├── setup.sh                        # One-time directory/config setup
-├── run_indy_cli.sh                 # Automated CLI setup script
-├── restartContainer.sh             # Restart stopped containers
-├── generate_Genesis.py             # Genesis file generator
-│
-├── config/
-│   └── indy_config.py              # Indy node configuration
-│
-├── agents/
-│   └── aca-py/
-│       ├── issuer/
-│       │   ├── issuer-agent.yml    # Issuer compose file
-│       │   ├── Dockerfile          # ACA-Py image build
-│       │   └── start.sh            # Agent startup script
-│       ├── holder/
-│       │   ├── holder-agent.yml
-│       │   ├── Dockerfile
-│       │   └── start.sh
-│       ├── verifier/
-│       │   ├── verifier-agent.yml
-│       │   ├── Dockerfile
-│       │   └── start.sh
-│       ├── indy-tails-server/      # Tails server for revocation
-│       └── data/
-│           └── tails/              # Tails files storage
-│
-└── data/                           # Runtime data (gitignored)
-    ├── genesis/indy4/              # Genesis files (single source of truth)
-    │   ├── pool_transactions_genesis
-    │   ├── domain_transactions_genesis
-    │   └── trustee_dids.json
-    ├── nodes/node{1-4}/            # Node keys & data
-    ├── ledger/node{1-4}/           # Ledger storage
-    ├── logs/node{1-4}/             # Node logs
-    ├── postgres/                   # PostgreSQL data
-    └── node-info/                  # Node metadata
+```bash
+docker exec indy_node1 read_ledger --type pool      # Node registrations
+docker exec indy_node1 read_ledger --type domain     # DIDs, schemas, cred defs
 ```
 
----
+### Read Ledger via API
 
-## Environment Variables (.env)
+```bash
+curl http://localhost:8031/ledger/get-txn?ledger_id=1&seq_no=1   # Pool
+curl http://localhost:8031/ledger/get-txn?ledger_id=2&seq_no=8   # Domain
+```
 
-| Variable | Description | Example |
-|---|---|---|
-| `POSTGRES_USER` | PostgreSQL username | `trueindypostgres` |
-| `POSTGRES_PASSWORD` | PostgreSQL password | `your_secure_password` |
-| `POSTGRES_DB` | Default database | `acapy_wallet` |
-| `ISSUER_WALLET_KEY` | Issuer wallet encryption key | `random_secure_key` |
-| `ISSUER_ADMIN_API_KEY` | Issuer admin API key | `random_api_key` |
-| `HOLDER_WALLET_KEY` | Holder wallet encryption key | `random_secure_key` |
-| `HOLDER_ADMIN_API_KEY` | Holder admin API key | `random_api_key` |
-| `HOLDER_JWT_SECRET` | Holder multitenant JWT secret | `random_jwt_secret` |
-| `VERIFIER_WALLET_KEY` | Verifier wallet encryption key | `random_secure_key` |
-| `VERIFIER_ADMIN_API_KEY` | Verifier admin API key | `random_api_key` |
-| `PGADMIN_DEFAULT_EMAIL` | PgAdmin login email | `admin@trussinet.com` |
-| `PGADMIN_DEFAULT_PASSWORD` | PgAdmin login password | `your_password` |
-| `INDY_LOG_LEVEL` | Node log level | `DEBUG` or `INFO` |
+### PgAdmin
 
----
-
-## API Endpoints
-
-### Issuer Agent (localhost:8031)
-
-| Endpoint | Method | Description |
-|---|---|---|
-| `/wallet/did/create` | POST | Create new DID |
-| `/wallet/did/public` | POST | Set public DID |
-| `/schemas` | POST | Create schema |
-| `/credential-definitions` | POST | Create credential definition |
-| `/revocation/create-registry` | POST | Create revocation registry |
-| `/connections/create-invitation` | POST | Create connection invitation |
-| `/issue-credential-2.0/send` | POST | Issue credential |
-
-### Holder Agent (localhost:8041)
-
-| Endpoint | Method | Description |
-|---|---|---|
-| `/connections/receive-invitation` | POST | Accept invitation |
-| `/credentials` | GET | List stored credentials |
-| `/present-proof-2.0/records` | GET | List proof requests |
-
-### Verifier Agent (localhost:8051)
-
-| Endpoint | Method | Description |
-|---|---|---|
-| `/present-proof-2.0/send-request` | POST | Request proof |
-| `/present-proof-2.0/records` | GET | List proof records |
-
-Full Swagger API docs available at: `http://localhost:8031/api/doc` (issuer), `8041` (holder), `8051` (verifier)
-
----
-
-## Adding New Nodes (Production)
-
-To add nodes to a running network (e.g., 4 → 7 nodes for f=2):
-
-1. Add node5/6/7 services in `docker-compose.yml`
-2. Start new containers: `docker compose up -d node5 node6 node7`
-3. Get new node keys: `docker exec indy_node5 cat /var/lib/indy/keys/node5/verification_key`
-4. Submit NODE transaction via Trustee DID in Indy CLI
-5. New nodes join consensus automatically
-
-**BFT Formula:** `f = (n-1)/3` — 4 nodes = f=1, 7 nodes = f=2
+Open `http://localhost:5050` and login with credentials from your `.env` file.
 
 ---
 
@@ -413,21 +330,17 @@ To add nodes to a running network (e.g., 4 → 7 nodes for f=2):
 ### Nodes not reaching consensus
 ```bash
 docker logs indy_node1 2>&1 | grep -i "error\|warning"
-# Check genesis file exists at correct mount path
 docker exec indy_node1 ls /var/lib/indy/genesis/indy4/indy4/
 ```
 
 ### Agent can't connect to ledger
 ```bash
-# Ensure nodes are running and have consensus first
+# Ensure nodes have consensus first (wait ~60 seconds after startup)
 docker logs indy_node1 2>&1 | tail -5
-# Should show "ordered batch request" messages
-# Then start agents after ~60 seconds
 ```
 
 ### PostgreSQL role does not exist
 ```bash
-# Delete old data and restart
 rm -rf data/postgres/
 docker compose down && docker compose up -d postgres
 ```
@@ -447,9 +360,10 @@ sudo chmod -R 755 data/
 | Hyperledger Indy Node | 1.2.0-bullseye |
 | ACA-Py | 0.12-lts |
 | Indy SDK | 1.16.0 |
-| Python | 3.9 |
+| Node.js / Express | 18.x / 5.x |
 | PostgreSQL | 14 |
 | Wallet Type | Askar |
+| Jest | 30.x |
 | Docker Compose | v2 |
 
 ---
